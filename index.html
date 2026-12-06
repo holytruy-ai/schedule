@@ -73,9 +73,14 @@ footer{margin-top:16px;font-size:12px;color:var(--mute);text-align:center}
   <footer id="foot"></footer>
 </main>
 <script>
-// Время звонков. Заполни и сохрани, тогда в расписании появится время каждого урока.
-// Пример: const BELLS = [["08:30","09:15"],["09:25","10:10"]];  (по одной паре на урок 1, 2, 3...)
-const BELLS = [];
+// Расписание звонков на время полярной ночи (по документу школы).
+// Для каждого дня: список «слотов» по порядку. Для Сб звонков в документе нет.
+const TUE = [["09:00","09:40"],["09:55","10:35"],["10:50","11:30"],["11:45","12:25"],["12:40","13:20"],["13:35","14:15"],["14:30","15:10"]];
+const BELLS = {
+  "Понедельник": [["09:00","09:30"],["09:45","10:25"],["10:40","11:20"],["11:35","12:15"],["12:30","13:10"],["13:25","14:05"],["14:20","15:00"]],
+  "Вторник": TUE, "Среда": TUE, "Пятница": TUE,
+  "Четверг": [["09:00","09:20"],["09:30","10:10"],["10:25","11:05"],["11:20","12:00"],["12:15","12:55"],["13:10","13:50"],["14:05","14:45"],["15:00","15:40"]]
+};
 
 const RAW = "https://raw.githubusercontent.com/holytruy-ai/schedule/main/schedule.json";
 const $ = s => document.querySelector(s);
@@ -125,20 +130,32 @@ function render(){
     `<button class="tab" role="tab" aria-selected="${i===dayIdx}" data-i="${i}"><b>${short[d.weekday]||esc(d.weekday)}</b><span>${esc(d.date)}</span></button>`).join("");
   const d = days[dayIdx];
   let html = `<div class="tabs" role="tablist">${tabs}</div>`;
+  const sl = BELLS[d.weekday] || [];
+  let st = d.start, stNote = "";
+  if (!st && d.start_raw) {
+    // опечатки вроде «К 09.055»: пробуем убрать лишнюю цифру и сверить со звонками этого дня
+    const m = d.start_raw.match(/(\d{1,2})[.:](\d{3})/);
+    if (m) {
+      const h = m[1].padStart(2, "0"), x = m[2];
+      for (const mm of [x.slice(0,2), x[0] + x[2], x.slice(1)]) {
+        if (sl.some(b => b[0] === h + ":" + mm)) { st = h + ":" + mm; stNote = ` (в таблице «${esc(d.start_raw)}»)`; break; }
+      }
+    }
+  }
   if (d.start_raw) {
-    html += d.start
-      ? `<p class="start">Начало в <b>${esc(d.start)}</b></p>`
+    html += st
+      ? `<p class="start">Начало в <b>${esc(st)}</b>${stNote}</p>`
       : `<p class="start bad">Начало: «${esc(d.start_raw)}» — время в таблице записано с ошибкой, уточни у учителя.</p>`;
   }
   if (!d.lessons.length) {
     html += `<div class="empty">На этот день в таблице замен ничего нет.</div>`;
   } else {
     let off = 0;
-    if (d.start && BELLS.length) { const o = BELLS.findIndex(b => b[0] === d.start); if (o > 0) off = o; }
+    if (st && sl.length) { const o = sl.findIndex(b => b[0] === st); if (o > 0) off = o; }
     const isToday = sameDay(toDate(d.date), today0());
     const nowM = new Date().getHours()*60 + new Date().getMinutes();
     html += "<ol>" + d.lessons.map(l => {
-      const b = BELLS[off + l.i - 1];
+      const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
       const now = isToday && b && nowM >= mins(b[0]) && nowM < mins(b[1]);
       const col = l.color ? ` style="--c:${esc(l.color)}"` : "";
       return `<li class="${now ? "now" : ""}"${col}><span class="n">${l.i}</span>
