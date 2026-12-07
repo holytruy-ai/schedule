@@ -3,7 +3,7 @@
 Конвертер «Изменение расписания» (.doc / .docx) -> schedule.json
 
 Запуск:
-  python convert.py --url "https://drive.google.com/uc?export=download&id=ФАЙЛ_ID" -o schedule.json
+  python convert.py --folder ПАПКА_ID --name "8-9" --url "https://drive.google.com/uc?export=download&id=ФАЙЛ_ID" -o schedule.json
   python convert.py 8-9.doc -o schedule.json
   python convert.py 8-9.docx -o schedule.json
 
@@ -29,14 +29,56 @@ WEEKDAYS = [
 ]
 
 
-def download(url, dest):
+DL = "https://drive.google.com/uc?export=download&id="
+
+
+def download(url, dest_base):
+    """Скачивает файл, определяет .docx/.doc по содержимому, возвращает путь."""
     import requests
     r = requests.get(url, timeout=60, allow_redirects=True)
     r.raise_for_status()
     if b"<html" in r.content[:2000].lower():
-        sys.exit("Drive вернул HTML-страницу вместо файла: проверь доступ по ссылке.")
-    with open(dest, "wb") as f:
+        raise RuntimeError("Drive вернул HTML вместо файла (нет доступа по ссылке?)")
+    ext = ".docx" if r.content[:2] == b"PK" else ".doc"
+    path = dest_base + ext
+    with open(path, "wb") as f:
         f.write(r.content)
+    return path
+
+
+def list_folder(folder_id, pattern):
+    """Файлы публичной папки Drive, чьё имя подходит под pattern: [(id, имя)]."""
+    import html as H
+    import requests
+    r = requests.get("https://drive.google.com/embeddedfolderview",
+                     params={"id": folder_id}, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+    r.raise_for_status()
+    items = re.findall(r'id="entry-([\w-]{15,})"[\s\S]*?class="flip-entry-title">([^<]*)<', r.text)
+    found = [(i, H.unescape(t).strip()) for i, t in items]
+    print("В папке найдено:", found)
+    return [(i, t) for i, t in found if re.search(pattern, t)]
+
+
+def newest_by_content(cands, workdir):
+    """Из подходящих файлов берёт тот, где самая поздняя дата замен."""
+    best = None
+    for fid, title in cands:
+        try:
+            path = download(DL + fid, os.path.join(workdir, fid))
+            data = parse(to_docx(path))
+        except Exception as e:  # noqa
+            print("  пропускаю", title, fid, "-", e)
+            continue
+        dates = [d["date"] for days in data.values() for d in days]
+        keys = []
+        for x in dates:
+            dd, mm = (int(p) for p in x.split("."))
+            keys.append((mm if mm >= 7 else mm + 12, dd))  # учебный год: сент..авг
+        key = max(keys) if keys else (0, 0)
+        print("  ", title, fid, "последняя дата:", key)
+        if best is None or key > best[0]:
+            best = (key, data, path, fid)
+    return best
 
 
 def to_docx(path):
@@ -183,21 +225,36 @@ def parse(docx_path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file", nargs="?")
-    ap.add_argument("--url")
+    ap.add_argument("--url", help="запасная прямая ссылка на файл")
+    ap.add_argument("--folder", help="ID публичной папки Drive: искать файл в ней")
+    ap.add_argument("--name", default="8-9", help="часть имени файла в папке (регулярка)")
     ap.add_argument("-o", "--out", default="schedule.json")
     a = ap.parse_args()
 
-    src = a.file
-    if a.url:
-        src = os.path.join(tempfile.mkdtemp(), "source.doc")
-        download(a.url, src)
-    if not src:
-        ap.error("нужен файл или --url")
+    workdir = tempfile.mkdtemp()
+    src, data = a.file, None
+
+    if a.folder:
+        try:
+            best = newest_by_content(list_folder(a.folder, a.name), workdir)
+            if best:
+                _, data, src, fid = best
+                print("Беру файл из папки:", fid)
+            else:
+                print("В папке нет подходящего файла, пробую запасную ссылку")
+        except Exception as e:  # noqa
+            print("Папка недоступна:", e)
+
+    if data is None:
+        if a.url:
+            src = download(a.url, os.path.join(workdir, "source"))
+        if not src:
+            sys.exit("Нужен файл, --url или --folder")
+        data = parse(to_docx(src))
 
     with open(src, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()[:16]
 
-    data = parse(to_docx(src))
     result = {
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source_hash": digest,
