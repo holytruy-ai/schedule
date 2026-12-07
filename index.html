@@ -85,7 +85,6 @@ footer{margin-top:16px;font-size:12px;color:var(--mute);text-align:center}
 
 .panel{display:grid;gap:14px;margin:0 0 14px;padding:14px;background:var(--card);
   border:1px solid var(--line);border-radius:16px}
-.panel[hidden]{display:none}
 .panel label{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:15px}
 .panel label input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
 .panel label input[type=color]{width:56px;height:36px;border:1px solid var(--line);border-radius:10px;padding:2px;background:transparent}
@@ -93,6 +92,47 @@ footer{margin-top:16px;font-size:12px;color:var(--mute);text-align:center}
 .panel .row{display:flex;gap:10px}
 .panel .row button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
 .panel .row button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* ---------- Анимации ---------- */
+button,.tab,.chip,.icon{
+  transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s,color .25s,border-color .25s,opacity .25s;
+}
+.tab,.icon,.start,ol,.empty,.pick button,li{transition:background-color .25s,color .25s,border-color .25s,transform .25s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.95)}
+#setBtn.on{transform:rotate(90deg)}
+#setBtn.on:active{transform:rotate(90deg) scale(.95)}
+
+.panel{
+  max-height:0;opacity:0;visibility:hidden;overflow:hidden;
+  margin-bottom:0;padding-top:0;padding-bottom:0;border-color:transparent;
+  transform:translateY(-8px);
+  transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1),
+    margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),border-color .3s,visibility 0s .45s;
+}
+.panel.open{
+  max-height:560px;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
+  border-color:var(--line);transform:none;
+  transition-delay:0s,0s,0s,0s,0s,0s,0s;
+}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+
+header{animation:fade .5s backwards}
+.anim .start,.anim .empty{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards}
+.anim ol{animation:fade .3s backwards}
+.anim li{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 50ms + 60ms)}
+.pick button{animation:pop .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i,0) * 35ms)}
+li.now .n{animation:beat 2.4s ease-in-out infinite}
+.icon.spin{animation:spin .8s linear infinite}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+}
 </style>
 </head>
 <body>
@@ -103,7 +143,7 @@ footer{margin-top:16px;font-size:12px;color:var(--mute);text-align:center}
     <button class="icon" id="setBtn" aria-label="Настройки вида">⚙️</button>
     <button class="icon" id="refBtn" aria-label="Обновить">⟳</button>
   </header>
-  <section class="panel" id="panel" hidden>
+  <section class="panel" id="panel">
     <label>Цвет <input type="color" id="sAcc"></label>
     <label>Прозрачность <output id="oOp"></output><input type="range" id="sOp" min="15" max="100"></label>
     <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
@@ -166,7 +206,7 @@ function applyUI(syncControls){
 }
 const saveUI = () => store.set("ui", JSON.stringify(ui));
 
-$("#setBtn").onclick = () => { const p = $("#panel"); p.hidden = !p.hidden; };
+$("#setBtn").onclick = e => { $("#panel").classList.toggle("open"); e.currentTarget.classList.toggle("on"); };
 $("#sAcc").oninput = e => { ui.accent = e.target.value; saveUI(); applyUI(false); };
 $("#sOp").oninput = e => { ui.op = +e.target.value; saveUI(); applyUI(false); };
 $("#sBl").oninput = e => { ui.blur = +e.target.value; saveUI(); applyUI(false); };
@@ -176,7 +216,7 @@ $("#sReset").onclick = () => { ui = Object.assign({}, UI_DEF); saveUI(); applyUI
 applyUI(true);
 
 // ---------- Расписание ----------
-let data = null, cls = store.get("cls"), dayIdx = null, picking = false;
+let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
 
 async function load(){
   let j = null;
@@ -214,8 +254,22 @@ function render(){
   }
   const tabs = days.map((d,i) =>
     `<button class="tab" role="tab" aria-selected="${i===dayIdx}" data-i="${i}"><b>${short[d.weekday]||esc(d.weekday)}</b><span>${esc(d.date)}</span></button>`).join("");
-  const d = days[dayIdx];
-  let html = `<div class="tabs" role="tablist">${tabs}</div>`;
+  $("#app").innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div id="day"></div>`;
+  document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    dayIdx = +t.dataset.i;
+    document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t ? "true" : "false"));
+    t.scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
+    animateNext = true;
+    renderDay();
+  });
+  renderDay();
+  const sel = document.querySelector('.tab[aria-selected="true"]');
+  if (sel) sel.scrollIntoView({inline:"center", block:"nearest"});
+}
+
+function renderDay(){
+  const d = data.classes[cls][dayIdx];
+  let html = "";
   const sl = BELLS[d.weekday] || [];
   let st = d.start, stNote = "";
   if (!st && d.start_raw) {
@@ -240,33 +294,35 @@ function render(){
     if (st && sl.length) { const o = sl.findIndex(b => b[0] === st); if (o > 0) off = o; }
     const isToday = sameDay(toDate(d.date), today0());
     const nowM = new Date().getHours()*60 + new Date().getMinutes();
-    html += "<ol>" + d.lessons.map(l => {
+    html += "<ol>" + d.lessons.map((l, k) => {
       const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
       const now = isToday && b && nowM >= mins(b[0]) && nowM < mins(b[1]);
-      const col = l.color ? ` style="--c:${esc(l.color)}"` : "";
-      return `<li class="${now ? "now" : ""}"${col}><span class="n">${l.i}</span>
+      const col = l.color ? `--c:${esc(l.color)};` : "";
+      return `<li class="${now ? "now" : ""}" style="${col}--i:${k}"><span class="n">${l.i}</span>
         <div class="t"><b>${esc(l.subject)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ""}</div>
         <div class="r">${l.room ? `<strong>${esc(l.room)}</strong>` : ""}${b ? `<time>${b[0]}–${b[1]}</time>` : ""}</div></li>`;
     }).join("") + "</ol>";
   }
-  $("#app").innerHTML = html;
-  document.querySelectorAll(".tab").forEach(t => t.onclick = () => { dayIdx = +t.dataset.i; render(); });
+  const box = $("#day");
+  box.className = animateNext ? "anim" : "";
+  animateNext = false;
+  box.innerHTML = html;
 }
 
 function renderPick(names){
   $("#clsBtn").textContent = cls || "?";
   $("#app").innerHTML = `<h2>Выбери свой класс</h2><div class="pick">` +
-    names.map(n => `<button data-c="${esc(n)}" aria-pressed="${n===cls}">${esc(n)}</button>`).join("") + `</div>`;
+    names.map((n, i) => `<button style="--i:${i}" data-c="${esc(n)}" aria-pressed="${n===cls}">${esc(n)}</button>`).join("") + `</div>`;
   document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
-    cls = b.dataset.c; store.set("cls", cls); picking = false; dayIdx = null; render();
+    cls = b.dataset.c; store.set("cls", cls); picking = false; dayIdx = null; animateNext = true; render();
   });
 }
 
-$("#clsBtn").onclick = () => { picking = !picking; render(); };
+$("#clsBtn").onclick = () => { picking = !picking; animateNext = true; render(); };
 $("#refBtn").onclick = async () => {
-  const b = $("#refBtn"); b.disabled = true; b.textContent = "…";
+  const b = $("#refBtn"); b.disabled = true; b.classList.add("spin"); animateNext = true;
   await load();
-  b.disabled = false; b.textContent = "⟳";
+  b.disabled = false; b.classList.remove("spin");
   const f = $("#foot"), t = new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
   f.textContent = (f.textContent ? f.textContent + " " : "") + "Проверено в " + t + ".";
 };
