@@ -15,8 +15,7 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y libreoffice-writer
       - run: pip install python-docx requests
-      - run: python convert.py --url "https://drive.google.com/uc?export=download&id=1WPuCGN9-riqI7sHky37wKQCmuvJdAVrp" -o schedule.json
-      - run: |
+      - run: python convert.py --folder 1-doo5ZmYxqR6opXBPvTRin2PWZ0efBDo --name "8-9" --url "https://drive.google.com/uc?export=download&id=1CsBGvenB0R_CbnaZC4BTNVybe-lfOSUW" -o schedule.json
           git config user.name "bot"
           git config user.email "bot@users.noreply.github.com"
           git add schedule.json
