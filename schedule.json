@@ -1,63 +1,8 @@
 {
-  "generated_at": "2026-12-07T14:30:18Z",
-  "source_hash": "2775a09ea62b0566",
+  "generated_at": "2026-12-07T19:34:32Z",
+  "source_hash": "a96744809b0539d0",
   "classes": {
     "7В": [
-      {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": "09:00",
-        "start_raw": "К 09.00",
-        "lessons": [
-          {
-            "subject": "Физ-ра",
-            "room": "зал",
-            "note": null,
-            "color": null,
-            "raw": "Физ-ра зал",
-            "i": 1
-          },
-          {
-            "subject": "Вер и стат",
-            "room": "312",
-            "note": null,
-            "color": null,
-            "raw": "Вер и стат 312",
-            "i": 2
-          },
-          {
-            "subject": "Обществ",
-            "room": "304с/к",
-            "note": null,
-            "color": null,
-            "raw": "Обществ 304с/к",
-            "i": 3
-          },
-          {
-            "subject": "Музыка",
-            "room": "314",
-            "note": null,
-            "color": null,
-            "raw": "Музыка 314",
-            "i": 4
-          },
-          {
-            "subject": "Внеур деят «На севере жить»",
-            "room": null,
-            "note": null,
-            "color": null,
-            "raw": "Внеур деят «На севере жить»",
-            "i": 5
-          }
-        ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -98,10 +43,10 @@
           },
           {
             "subject": "География",
-            "room": "309",
-            "note": null,
-            "color": "#FF0000",
-            "raw": "География 309",
+            "room": "103",
+            "note": "Асеев И.В.",
+            "color": "#2918D4",
+            "raw": "География 103 Асеев И.В.",
             "i": 5
           },
           {
@@ -121,64 +66,121 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "7Г": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": "09:00",
-        "start_raw": "К 09.00",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "10:50",
+        "start_raw": "К 10.50",
         "lessons": [
           {
-            "subject": "Вер и стат",
-            "room": "312",
+            "subject": "Р язык",
+            "room": "108",
             "note": null,
             "color": null,
-            "raw": "Вер и стат 312",
+            "raw": "Р язык 108",
             "i": 1
           },
           {
-            "subject": "Физ-ра",
-            "room": "зал",
+            "subject": "Литер",
+            "room": "206",
             "note": null,
-            "color": null,
-            "raw": "Физ-ра зал",
+            "color": "#FF0000",
+            "raw": "Литер 206",
             "i": 2
           },
           {
-            "subject": "Музыка",
-            "room": "314",
+            "subject": "ИЗО",
+            "room": "204",
             "note": null,
             "color": null,
-            "raw": "Музыка 314",
+            "raw": "ИЗО 204",
             "i": 3
           },
           {
-            "subject": "Р язык",
-            "room": "102",
+            "subject": "История",
+            "room": "304",
             "note": null,
             "color": null,
-            "raw": "Р язык 102",
+            "raw": "История 304",
             "i": 4
           },
           {
-            "subject": "Р язык",
-            "room": "102",
+            "subject": "Фин грам",
+            "room": "202",
             "note": null,
             "color": null,
-            "raw": "Р язык 102",
+            "raw": "Фин грам 202",
             "i": 5
           }
         ]
       },
       {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Литер",
+            "room": "114",
+            "note": null,
+            "color": "#FF0000",
+            "raw": "Литер114",
+            "i": 1
+          },
+          {
+            "subject": "Обществ",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "Обществ 304",
+            "i": 2
+          },
+          {
+            "subject": "Физ-разал",
+            "room": null,
+            "note": null,
+            "color": null,
+            "raw": "Физ-разал",
+            "i": 3
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 4
+          },
+          {
+            "subject": "Англ яз",
+            "room": "311/",
+            "note": null,
+            "color": "#2918D4",
+            "raw": "Англ яз311/",
+            "i": 5
+          },
+          {
+            "subject": "Труд",
+            "room": "110/маст",
+            "note": null,
+            "color": null,
+            "raw": "Труд 110/маст",
+            "i": 6
+          },
+          {
+            "subject": "Труд",
+            "room": "110/маст",
+            "note": null,
+            "color": null,
+            "raw": "Труд 110/маст",
+            "i": 7
+          }
+        ]
+      }
+    ],
+    "7Г": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -234,54 +236,116 @@
             "i": 6
           }
         ]
-      }
-    ],
-    "8А": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": null,
-        "start_raw": "К 10.050",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:00",
+        "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "География",
-            "room": "203",
+            "subject": "ИЗО",
+            "room": "204",
             "note": null,
             "color": null,
-            "raw": "География203",
+            "raw": "ИЗО 204",
             "i": 1
           },
           {
-            "subject": "Вер и стат",
-            "room": "101",
+            "subject": "Р язык",
+            "room": "102",
             "note": null,
             "color": null,
-            "raw": "Вер и стат101",
+            "raw": "Р язык 102",
             "i": 2
+          },
+          {
+            "subject": "История",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "История 304",
+            "i": 3
           },
           {
             "subject": "Англ яз",
             "room": "/100",
             "note": null,
-            "color": "#5300FF",
+            "color": "#2918D4",
             "raw": "Англ яз /100",
-            "i": 3
-          },
-          {
-            "subject": "Физ-ра",
-            "room": "зал",
-            "note": null,
-            "color": null,
-            "raw": "Физ-ра зал",
             "i": 4
           },
           {
-            "subject": "Музыка",
-            "room": "314",
+            "subject": "Литер",
+            "room": "102",
             "note": null,
             "color": null,
-            "raw": "Музыка 314",
+            "raw": "Литер 102",
             "i": 5
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Р язык",
+            "room": "102",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 102",
+            "i": 1
+          },
+          {
+            "subject": "Физ-разал",
+            "room": null,
+            "note": null,
+            "color": null,
+            "raw": "Физ-разал",
+            "i": 2
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 3
+          },
+          {
+            "subject": "История",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "История 304",
+            "i": 4
+          },
+          {
+            "subject": "Обществ",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "Обществ 304",
+            "i": 5
+          },
+          {
+            "subject": "Литер",
+            "room": "102",
+            "note": null,
+            "color": null,
+            "raw": "Литер 102",
+            "i": 6
+          },
+          {
+            "subject": "Фин грам",
+            "room": "202",
+            "note": null,
+            "color": null,
+            "raw": "Фин грам 202",
+            "i": 7
           },
           {
             "subject": "Внеур деят «На севере жить»",
@@ -289,17 +353,12 @@
             "note": null,
             "color": null,
             "raw": "Внеур деят «На севере жить»",
-            "i": 6
+            "i": 8
           }
         ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+      }
+    ],
+    "8А": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -371,30 +430,116 @@
             "i": 8
           }
         ]
-      }
-    ],
-    "8Б": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": "09:55",
-        "start_raw": "К 09.55",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:00",
+        "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Р язык",
-            "room": "302",
+            "subject": "Физика",
+            "room": "208",
             "note": null,
             "color": null,
-            "raw": "Р язык 302",
+            "raw": "Физика 208",
             "i": 1
           },
           {
-            "subject": "Англ яз",
-            "room": "311/100",
+            "subject": "Геометрия",
+            "room": "101",
             "note": null,
             "color": null,
-            "raw": "Англ яз311/100",
+            "raw": "Геометрия 101",
             "i": 2
+          },
+          {
+            "subject": "Геометрия",
+            "room": "101",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия 101",
+            "i": 3
+          },
+          {
+            "subject": "Литер",
+            "room": "302",
+            "note": null,
+            "color": null,
+            "raw": "Литер 302",
+            "i": 4
+          },
+          {
+            "subject": "Англ яз",
+            "room": "/100",
+            "note": null,
+            "color": "#381AD5",
+            "raw": "Англ яз /100",
+            "i": 5
+          },
+          {
+            "subject": "История",
+            "room": "303",
+            "note": null,
+            "color": null,
+            "raw": "История 303",
+            "i": 6
+          },
+          {
+            "subject": "Информ",
+            "room": "103",
+            "note": "группа И.В",
+            "color": null,
+            "raw": "Информ 103 группа И.В",
+            "i": 7
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Обществ",
+            "room": "304",
+            "note": "с/к",
+            "color": null,
+            "raw": "Обществ304 с/к",
+            "i": 1
+          },
+          {
+            "subject": "Р язык",
+            "room": "310",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 310",
+            "i": 2
+          },
+          {
+            "subject": "Алгебра",
+            "room": "101",
+            "note": null,
+            "color": null,
+            "raw": "Алгебра 101",
+            "i": 3
+          },
+          {
+            "subject": "Биология",
+            "room": "212",
+            "note": null,
+            "color": null,
+            "raw": "Биология 212",
+            "i": 4
+          },
+          {
+            "subject": "Фин грам",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Фин грам211",
+            "i": 5
           },
           {
             "subject": "Физ-ра",
@@ -402,33 +547,20 @@
             "note": null,
             "color": null,
             "raw": "Физ-ра зал",
-            "i": 3
+            "i": 6
           },
           {
-            "subject": "География",
-            "room": "203",
+            "subject": "Химия",
+            "room": "308",
             "note": null,
             "color": null,
-            "raw": "География203",
-            "i": 4
-          },
-          {
-            "subject": "Внеур деят «На севере жить»",
-            "room": null,
-            "note": null,
-            "color": null,
-            "raw": "Внеур деят «На севере жить»",
-            "i": 5
+            "raw": "Химия 308",
+            "i": 7
           }
         ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+      }
+    ],
+    "8Б": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -492,12 +624,58 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "8В": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Литер",
+            "room": "302",
+            "note": null,
+            "color": null,
+            "raw": "Литер 302",
+            "i": 1
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 2
+          },
+          {
+            "subject": "Информ",
+            "room": "103/",
+            "note": null,
+            "color": "#2918D4",
+            "raw": "Информ 103/",
+            "i": 3
+          },
+          {
+            "subject": "История",
+            "room": "303",
+            "note": null,
+            "color": "#FF0000",
+            "raw": "История 303",
+            "i": 4
+          },
+          {
+            "subject": "Проф час",
+            "room": "303",
+            "note": null,
+            "color": null,
+            "raw": "Проф час 303",
+            "i": 5
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
         "start": "09:00",
         "start_raw": "К 09.00",
         "lessons": [
@@ -510,54 +688,49 @@
             "i": 1
           },
           {
-            "subject": "Геометрия",
-            "room": "202",
+            "subject": "Литер",
+            "room": "302",
             "note": null,
             "color": null,
-            "raw": "Геометрия 202",
+            "raw": "Литер 302",
             "i": 2
           },
           {
-            "subject": "Вер и стат",
-            "room": "202",
+            "subject": "Биология",
+            "room": "212",
             "note": null,
             "color": null,
-            "raw": "Вер и стат 202",
+            "raw": "Биология 212",
             "i": 3
           },
           {
             "subject": "Англ яз",
-            "room": "100",
+            "room": "311/100",
             "note": null,
-            "color": "#5300FF",
-            "raw": "Англ яз100",
+            "color": null,
+            "raw": "Англ яз311/100",
             "i": 4
           },
           {
-            "subject": "Физ-ра",
-            "room": "зал",
+            "subject": "Физ-разал",
+            "room": null,
             "note": null,
             "color": null,
-            "raw": "Физ-ра зал",
+            "raw": "Физ-разал",
             "i": 5
           },
           {
-            "subject": "Труд",
-            "room": "204",
+            "subject": "Химия",
+            "room": "308",
             "note": null,
             "color": null,
-            "raw": "Труд 204",
+            "raw": "Химия 308",
             "i": 6
           }
         ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+      }
+    ],
+    "8В": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -621,46 +794,28 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "8Г": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": null,
-        "start_raw": null,
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:00",
+        "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Дистанционно",
-            "room": null,
+            "subject": "Р язык",
+            "room": "108",
             "note": null,
             "color": null,
-            "raw": "Дистанционно",
+            "raw": "Р язык 108",
             "i": 1
           },
           {
-            "subject": "Англ яз",
-            "room": "311/100",
+            "subject": "Информ",
+            "room": "103/",
             "note": null,
-            "color": null,
-            "raw": "Англ яз311/100",
+            "color": "#2918D4",
+            "raw": "Информ 103/",
             "i": 2
-          },
-          {
-            "subject": "Р язык",
-            "room": "310",
-            "note": null,
-            "color": null,
-            "raw": "Р язык 310",
-            "i": 3
-          },
-          {
-            "subject": "Литер",
-            "room": "310",
-            "note": null,
-            "color": null,
-            "raw": "Литер 310",
-            "i": 4
           },
           {
             "subject": "Физ-ра",
@@ -668,17 +823,108 @@
             "note": null,
             "color": null,
             "raw": "Физ-ра зал",
+            "i": 3
+          },
+          {
+            "subject": "Геометрия",
+            "room": "202",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия202",
+            "i": 4
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
             "i": 5
+          },
+          {
+            "subject": "Англ яз",
+            "room": "100",
+            "note": null,
+            "color": "#381AD5",
+            "raw": "Англ яз 100",
+            "i": 6
           }
         ]
       },
       {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Биология",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Биология 211",
+            "i": 1
+          },
+          {
+            "subject": "Р язык",
+            "room": "108",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 108",
+            "i": 2
+          },
+          {
+            "subject": "История",
+            "room": "303",
+            "note": null,
+            "color": null,
+            "raw": "История 303",
+            "i": 3
+          },
+          {
+            "subject": "Фин грам",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Фин грам 211",
+            "i": 4
+          },
+          {
+            "subject": "Химия",
+            "room": "308",
+            "note": null,
+            "color": null,
+            "raw": "Химия 308",
+            "i": 5
+          },
+          {
+            "subject": "Алгебра",
+            "room": "202",
+            "note": null,
+            "color": null,
+            "raw": "Алгебра 202",
+            "i": 6
+          },
+          {
+            "subject": "Литер",
+            "room": "108",
+            "note": null,
+            "color": null,
+            "raw": "Литер 108",
+            "i": 7
+          },
+          {
+            "subject": "Внеур деят «На севере жить»",
+            "room": null,
+            "note": null,
+            "color": null,
+            "raw": "Внеур деят «На севере жить»",
+            "i": 8
+          }
+        ]
+      }
+    ],
+    "8Г": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -742,30 +988,52 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "9А": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": "09:00",
-        "start_raw": "К 09.00",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:55",
+        "start_raw": "К 09.55",
         "lessons": [
           {
-            "subject": "Вер и стат",
-            "room": "206",
+            "subject": "География",
+            "room": "203",
             "note": null,
             "color": null,
-            "raw": "Вер и стат 206",
+            "raw": "География 203",
             "i": 1
           },
           {
-            "subject": "Р язык",
-            "room": "100",
-            "note": "Герасимова Я.И",
-            "color": "#2918D4",
-            "raw": "Р язык 100 Герасимова Я.И",
+            "subject": "История",
+            "room": "314",
+            "note": null,
+            "color": null,
+            "raw": "История 314",
             "i": 2
+          },
+          {
+            "subject": "Физ-ра",
+            "room": "зал",
+            "note": null,
+            "color": null,
+            "raw": "Физ-ра зал",
+            "i": 3
+          },
+          {
+            "subject": "Информ",
+            "room": "103/",
+            "note": null,
+            "color": "#2918D4",
+            "raw": "Информ 103/",
+            "i": 4
+          },
+          {
+            "subject": "Литер",
+            "room": "310",
+            "note": null,
+            "color": null,
+            "raw": "Литер 310",
+            "i": 5
           },
           {
             "subject": "Физика",
@@ -773,25 +1041,52 @@
             "note": null,
             "color": null,
             "raw": "Физика 208",
-            "i": 3
-          },
-          {
-            "subject": "Информ",
-            "room": "103/305",
-            "note": null,
-            "color": null,
-            "raw": "Информ 103/305",
-            "i": 4
+            "i": 6
           }
         ]
       },
       {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Фин грам",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Фин грам 211",
+            "i": 1
+          },
+          {
+            "subject": "Биология",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Биология 211",
+            "i": 2
+          },
+          {
+            "subject": "Англ яз",
+            "room": "311/100",
+            "note": null,
+            "color": null,
+            "raw": "Англ яз311/100",
+            "i": 3
+          },
+          {
+            "subject": "Химия",
+            "room": "308",
+            "note": null,
+            "color": null,
+            "raw": "Химия 308",
+            "i": 4
+          }
+        ]
+      }
+    ],
+    "9А": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -855,22 +1150,92 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "9Б": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
-        "start": null,
-        "start_raw": "К 09.055",
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:55",
+        "start_raw": "К 09.55",
         "lessons": [
           {
-            "subject": "Информ",
-            "room": "103/305",
+            "subject": "Англ яз",
+            "room": "306/100",
             "note": null,
             "color": null,
-            "raw": "Информ 103/305",
+            "raw": "Англ яз 306/100",
             "i": 1
+          },
+          {
+            "subject": "Р язык",
+            "room": "305",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 305",
+            "i": 2
+          },
+          {
+            "subject": "Р язык",
+            "room": "305",
+            "note": "Асташкина Д.В.",
+            "color": null,
+            "raw": "Р язык 305 Асташкина Д.В.",
+            "i": 3
+          },
+          {
+            "subject": "Р язык",
+            "room": "305",
+            "note": "Ткаченко С.В.",
+            "color": null,
+            "raw": "Р язык 305 Ткаченко С.В.",
+            "i": 4
+          },
+          {
+            "subject": "Алгебра",
+            "room": "302",
+            "note": "Песня А.А.",
+            "color": "#FF0000",
+            "raw": "Алгебра 302 Песня А.А.",
+            "i": 5
+          },
+          {
+            "subject": "Физ-ра",
+            "room": "зал",
+            "note": null,
+            "color": null,
+            "raw": "Физ-ра зал",
+            "i": 6
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Геометрия",
+            "room": "206",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия 206",
+            "i": 1
+          },
+          {
+            "subject": "Геометрия",
+            "room": "206",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия 206",
+            "i": 2
+          },
+          {
+            "subject": "Биология",
+            "room": "211",
+            "note": null,
+            "color": null,
+            "raw": "Биология 211",
+            "i": 3
           },
           {
             "subject": "Труд",
@@ -878,7 +1243,7 @@
             "note": null,
             "color": null,
             "raw": "Труд 204",
-            "i": 2
+            "i": 4
           },
           {
             "subject": "География",
@@ -886,41 +1251,28 @@
             "note": null,
             "color": null,
             "raw": "География203",
-            "i": 3
-          },
-          {
-            "subject": "Вер и стат",
-            "room": "206",
-            "note": null,
-            "color": null,
-            "raw": "Вер и стат 206",
-            "i": 4
-          },
-          {
-            "subject": "Англ яз",
-            "room": "306/100",
-            "note": null,
-            "color": null,
-            "raw": "Англ яз306/100",
             "i": 5
           },
           {
-            "subject": "Внеур деят «На севере жить»",
-            "room": null,
+            "subject": "Обществ",
+            "room": "304",
             "note": null,
             "color": null,
-            "raw": "Внеур деят «На севере жить»",
+            "raw": "Обществ 304",
             "i": 6
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 7
           }
         ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+      }
+    ],
+    "9Б": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -984,62 +1336,84 @@
             "i": 7
           }
         ]
-      }
-    ],
-    "9В": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
+        "date": "08.12",
+        "weekday": "Вторник",
         "start": "09:00",
         "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Информ",
-            "room": "103/305",
+            "subject": "Р язык",
+            "room": "310",
             "note": null,
             "color": null,
-            "raw": "Информ 103/305",
+            "raw": "Р язык 310",
             "i": 1
           },
           {
             "subject": "Р язык",
-            "room": "102",
-            "note": null,
-            "color": null,
-            "raw": "Р язык 102",
+            "room": "310",
+            "note": "Кузьмина А.А.",
+            "color": "#2918D4",
+            "raw": "Р язык 310 Кузьмина А.А.",
             "i": 2
           },
           {
-            "subject": "ОБЗР",
-            "room": "303",
-            "note": null,
+            "subject": "Р язык",
+            "room": "310",
+            "note": "Печеникина Е.А",
             "color": "#2918D4",
-            "raw": "ОБЗР 303",
+            "raw": "Р язык 310 Печеникина Е.А",
             "i": 3
           },
           {
-            "subject": "ОБЗР",
-            "room": "303",
+            "subject": "Биология",
+            "room": "211",
             "note": null,
             "color": null,
-            "raw": "ОБЗР 303",
+            "raw": "Биология 211",
             "i": 4
           },
           {
-            "subject": "Физика",
-            "room": "208",
+            "subject": "Физ-ра",
+            "room": "зал",
             "note": null,
             "color": null,
-            "raw": "Физика 208",
+            "raw": "Физ-ра зал",
             "i": 5
           },
           {
-            "subject": "Геометрия",
-            "room": "205",
+            "subject": "История",
+            "room": "212",
             "note": null,
             "color": null,
-            "raw": "Геометрия 205",
+            "raw": "История 212",
             "i": 6
+          },
+          {
+            "subject": "Литер",
+            "room": "310",
+            "note": null,
+            "color": null,
+            "raw": "Литер 310",
+            "i": 7
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Физика",
+            "room": "103",
+            "note": null,
+            "color": null,
+            "raw": "Физика 103",
+            "i": 1
           },
           {
             "subject": "Англ яз",
@@ -1047,17 +1421,52 @@
             "note": null,
             "color": null,
             "raw": "Англ яз306/100",
+            "i": 2
+          },
+          {
+            "subject": "Геометрия",
+            "room": "206",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия 206",
+            "i": 3
+          },
+          {
+            "subject": "Геометрия",
+            "room": "206",
+            "note": null,
+            "color": null,
+            "raw": "Геометрия 206",
+            "i": 4
+          },
+          {
+            "subject": "Литер",
+            "room": "310",
+            "note": null,
+            "color": null,
+            "raw": "Литер 310",
+            "i": 5
+          },
+          {
+            "subject": "Р язык",
+            "room": "310",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 310",
+            "i": 6
+          },
+          {
+            "subject": "История",
+            "room": "209",
+            "note": null,
+            "color": null,
+            "raw": "История209",
             "i": 7
           }
         ]
-      },
-      {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+      }
+    ],
+    "9В": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -1113,70 +1522,52 @@
             "i": 6
           }
         ]
-      }
-    ],
-    "9Г": [
+      },
       {
-        "date": "04.12",
-        "weekday": "Пятница",
+        "date": "08.12",
+        "weekday": "Вторник",
         "start": "09:00",
         "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Литер",
-            "room": "302",
+            "subject": "Р язык",
+            "room": "102",
             "note": null,
             "color": null,
-            "raw": "Литер 302",
+            "raw": "Р язык 102",
             "i": 1
           },
           {
-            "subject": "Труд",
-            "room": "204",
-            "note": null,
-            "color": "#2918D4",
-            "raw": "Труд 204",
+            "subject": "Р язык",
+            "room": "102",
+            "note": "Леонтьева А.Д",
+            "color": null,
+            "raw": "Р язык 102 Леонтьева А.Д",
             "i": 2
           },
           {
-            "subject": "Информ",
-            "room": "103/305",
-            "note": null,
+            "subject": "Р язык",
+            "room": "102",
+            "note": "Кузьмина А.А.",
             "color": null,
-            "raw": "Информ 103/305",
+            "raw": "Р язык 102 Кузьмина А.А.",
             "i": 3
           },
           {
-            "subject": "Физика",
-            "room": "208",
+            "subject": "Литер",
+            "room": "102",
             "note": null,
             "color": null,
-            "raw": "Физика 208",
+            "raw": "Литер 102",
             "i": 4
           },
           {
-            "subject": "Геометрия",
+            "subject": "Алгебра",
             "room": "205",
             "note": null,
             "color": null,
-            "raw": "Геометрия 205",
+            "raw": "Алгебра 205",
             "i": 5
-          },
-          {
-            "subject": "Обществ",
-            "room": "304с/к",
-            "note": null,
-            "color": null,
-            "raw": "Обществ304с/к",
-            "i": 6
-          },
-          {
-            "subject": "Физ-ра",
-            "room": "зал",
-            "note": null,
-            "color": null,
-            "raw": "Физ-ра зал",
-            "i": 7
           },
           {
             "subject": "Внеур деят «На севере жить»",
@@ -1184,17 +1575,76 @@
             "note": null,
             "color": null,
             "raw": "Внеур деят «На севере жить»",
-            "i": 8
+            "i": 6
           }
         ]
       },
       {
-        "date": "05.12",
-        "weekday": "Суббота",
-        "start": null,
-        "start_raw": null,
-        "lessons": []
-      },
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "10:00",
+        "start_raw": "К 10.00",
+        "lessons": [
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 1
+          },
+          {
+            "subject": "История",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "История304",
+            "i": 2
+          },
+          {
+            "subject": "Алгебра",
+            "room": "205",
+            "note": null,
+            "color": null,
+            "raw": "Алгебра 205",
+            "i": 3
+          },
+          {
+            "subject": "Р язык",
+            "room": "102",
+            "note": null,
+            "color": null,
+            "raw": "Р язык102",
+            "i": 4
+          },
+          {
+            "subject": "Англ яз",
+            "room": "306/100",
+            "note": null,
+            "color": null,
+            "raw": "Англ яз306/100",
+            "i": 5
+          },
+          {
+            "subject": "Вер и стат",
+            "room": "205",
+            "note": null,
+            "color": null,
+            "raw": "Вер и стат 205",
+            "i": 6
+          },
+          {
+            "subject": "Физ-разал",
+            "room": null,
+            "note": null,
+            "color": null,
+            "raw": "Физ-разал",
+            "i": 7
+          }
+        ]
+      }
+    ],
+    "9Г": [
       {
         "date": "07.12",
         "weekday": "Понедельник",
@@ -1255,6 +1705,126 @@
             "note": null,
             "color": null,
             "raw": "Труд 204",
+            "i": 7
+          }
+        ]
+      },
+      {
+        "date": "08.12",
+        "weekday": "Вторник",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Англ яз",
+            "room": "306/100",
+            "note": null,
+            "color": null,
+            "raw": "Англ яз 306/100",
+            "i": 1
+          },
+          {
+            "subject": "Алгебра",
+            "room": "205",
+            "note": null,
+            "color": null,
+            "raw": "Алгебра 205",
+            "i": 2
+          },
+          {
+            "subject": "Р язык",
+            "room": "302",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 302",
+            "i": 3
+          },
+          {
+            "subject": "Р язык",
+            "room": "302",
+            "note": "Печеникина Е.А",
+            "color": "#2918D4",
+            "raw": "Р язык 302 Печеникина Е.А",
+            "i": 4
+          },
+          {
+            "subject": "Р язык",
+            "room": "302",
+            "note": "Леонтьева А.Д.",
+            "color": null,
+            "raw": "Р язык 302 Леонтьева А.Д.",
+            "i": 5
+          },
+          {
+            "subject": "Вер и стат",
+            "room": "205",
+            "note": null,
+            "color": null,
+            "raw": "Вер и стат 205",
+            "i": 6
+          }
+        ]
+      },
+      {
+        "date": "09.12",
+        "weekday": "Среда",
+        "start": "09:00",
+        "start_raw": "К 09.00",
+        "lessons": [
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 1
+          },
+          {
+            "subject": "География",
+            "room": "203",
+            "note": null,
+            "color": null,
+            "raw": "География203",
+            "i": 2
+          },
+          {
+            "subject": "Р язык",
+            "room": "302",
+            "note": null,
+            "color": null,
+            "raw": "Р язык 302",
+            "i": 3
+          },
+          {
+            "subject": "Литер",
+            "room": "302",
+            "note": null,
+            "color": null,
+            "raw": "Литер 302",
+            "i": 4
+          },
+          {
+            "subject": "Англ яз",
+            "room": "306/100",
+            "note": null,
+            "color": null,
+            "raw": "Англ яз306/100",
+            "i": 5
+          },
+          {
+            "subject": "Алгебра",
+            "room": "205",
+            "note": null,
+            "color": null,
+            "raw": "Алгебра 205",
+            "i": 6
+          },
+          {
+            "subject": "Физ-разал",
+            "room": null,
+            "note": null,
+            "color": null,
+            "raw": "Физ-разал",
             "i": 7
           }
         ]
