@@ -180,7 +180,13 @@ function renderPick(names){
 }
 
 $("#clsBtn").onclick = () => { picking = !picking; render(); };
-$("#refBtn").onclick = load;
+$("#refBtn").onclick = async () => {
+  const b = $("#refBtn"); b.disabled = true; b.textContent = "…";
+  await load();
+  b.disabled = false; b.textContent = "⟳";
+  const f = $("#foot"), t = new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  f.textContent = (f.textContent ? f.textContent + " " : "") + "Проверено в " + t + ".";
+};
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
