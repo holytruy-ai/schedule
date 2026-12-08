@@ -46,6 +46,21 @@ def download(url, dest_base):
     return path
 
 
+def download_id(fid, dest_base):
+    """Обычный файл (.doc/.docx) или родной Google-документ — оба вернутся как файл."""
+    try:
+        return download(DL + fid, dest_base)
+    except Exception:
+        # Google Docs по uc?export=download отдаёт HTML — экспортируем в .docx
+        return download(f"https://docs.google.com/document/d/{fid}/export?format=docx", dest_base)
+
+
+def school_day(date):
+    """'09.12' -> порядковый день учебного года (сентябрь..август), для сравнения дат."""
+    dd, mm = (int(p) for p in date.split("."))
+    return dt.date(2003 if mm >= 7 else 2004, mm, dd).toordinal()
+
+
 def list_folder(folder_id, pattern):
     """Файлы публичной папки Drive, чьё имя подходит под pattern: [(id, имя)]."""
     import html as H
@@ -59,26 +74,37 @@ def list_folder(folder_id, pattern):
     return [(i, t) for i, t in found if re.search(pattern, t)]
 
 
-def newest_by_content(cands, workdir):
-    """Из подходящих файлов берёт тот, где самая поздняя дата замен."""
-    best = None
+def collect_all(cands, workdir, keep_days=14):
+    """Читает ВСЕ подходящие файлы и склеивает дни. Если дата есть в нескольких
+    файлах, берётся версия из самого свежего файла. Дни старше keep_days от
+    последней даты отбрасываются."""
+    files = []
     for fid, title in cands:
         try:
-            path = download(DL + fid, os.path.join(workdir, fid))
+            path = download_id(fid, os.path.join(workdir, fid))
             data = parse(to_docx(path))
         except Exception as e:  # noqa
             print("  пропускаю", title, fid, "-", e)
             continue
-        dates = [d["date"] for days in data.values() for d in days]
-        keys = []
-        for x in dates:
-            dd, mm = (int(p) for p in x.split("."))
-            keys.append((mm if mm >= 7 else mm + 12, dd))  # учебный год: сент..авг
-        key = max(keys) if keys else (0, 0)
-        print("  ", title, fid, "последняя дата:", key)
-        if best is None or key > best[0]:
-            best = (key, data, path, fid)
-    return best
+        last = max((school_day(d["date"]) for days in data.values() for d in days), default=0)
+        print("  ", title, fid, "последняя дата:", last)
+        with open(path, "rb") as f:
+            files.append((last, data, hashlib.sha256(f.read()).hexdigest()))
+    if not files:
+        return None
+    files.sort(key=lambda x: x[0])  # старые первыми, свежие перезаписывают
+    merged = {}
+    for _, data, _ in files:
+        for cname, days in data.items():
+            box = merged.setdefault(cname, {})
+            for d in days:
+                box[d["date"]] = d
+    newest = files[-1][0]
+    out = {c: sorted((d for d in box.values() if school_day(d["date"]) >= newest - keep_days),
+                     key=lambda d: school_day(d["date"]))
+           for c, box in merged.items()}
+    digest = hashlib.sha256("".join(h for *_, h in files).encode()).hexdigest()[:16]
+    return out, digest
 
 
 def to_docx(path):
@@ -90,7 +116,7 @@ def to_docx(path):
     subprocess.run(cmd, check=True, capture_output=True)
     out = os.path.join(outdir, os.path.splitext(os.path.basename(path))[0] + ".docx")
     if not os.path.exists(out):
-        sys.exit("Не удалось сконвертировать .doc в .docx")
+        raise RuntimeError("Не удалось сконвертировать .doc в .docx")
     return out
 
 
@@ -169,9 +195,27 @@ def parse_lesson(text, color):
 
 
 def parse(docx_path):
-    d = docx.Document(docx_path)
-    table = d.tables[0]
+    """Читает все таблицы «Изменение расписания» в файле (на случай, если чт–пт отдельной таблицей)."""
+    out, found = {}, False
+    for table in docx.Document(docx_path).tables:
+        try:
+            part = parse_table(table)
+        except ValueError:
+            continue
+        found = True
+        for cname, days in part.items():
+            box = out.setdefault(cname, [])
+            known = {d["date"] for d in box}
+            box.extend(d for d in days if d["date"] not in known)
+    if not found:
+        raise RuntimeError("Не нашёл таблицу с колонкой «Дата»")
+    return out
+
+
+def parse_table(table):
     rows = table.rows
+    if not rows:
+        raise ValueError("пустая таблица")
 
     header = [clean(c.text) for c in uniq_cells(rows[0])]
     # header[0] = пустая (день + номера), дальше классы и «Дата»
@@ -183,7 +227,7 @@ def parse(docx_path):
         elif h:
             classes[i] = re.sub(r"[\s«»\"]", "", h)  # '7 «В»' -> '7В'
     if date_col is None:
-        sys.exit("Не нашёл колонку «Дата»")
+        raise ValueError("нет колонки «Дата»")
 
     # группируем строки по дате
     days = []  # [(date, weekday, [rows])]
@@ -232,14 +276,14 @@ def main():
     a = ap.parse_args()
 
     workdir = tempfile.mkdtemp()
-    src, data = a.file, None
+    src, data, digest = a.file, None, None
 
     if a.folder:
         try:
-            best = newest_by_content(list_folder(a.folder, a.name), workdir)
-            if best:
-                _, data, src, fid = best
-                print("Беру файл из папки:", fid)
+            res = collect_all(list_folder(a.folder, a.name), workdir)
+            if res:
+                data, digest = res
+                print("Склеил файлы из папки")
             else:
                 print("В папке нет подходящего файла, пробую запасную ссылку")
         except Exception as e:  # noqa
@@ -251,9 +295,8 @@ def main():
         if not src:
             sys.exit("Нужен файл, --url или --folder")
         data = parse(to_docx(src))
-
-    with open(src, "rb") as f:
-        digest = hashlib.sha256(f.read()).hexdigest()[:16]
+        with open(src, "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()[:16]
 
     result = {
         "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
