@@ -28,20 +28,16 @@
 html{background:var(--bg)}
 body{margin:0;background:transparent;color:var(--ink);
   font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-html.glass{
-  --line:rgba(255,255,255,.28);
-  background:
+html.glass{--line:rgba(255,255,255,.28)}
+html.glass:not(.hasimg) #bg{background:
     radial-gradient(60vmax 60vmax at 10% 0%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 60%),
     radial-gradient(50vmax 50vmax at 100% 40%,color-mix(in srgb,var(--accent) 30%,#7aa7ff),transparent 60%),
     radial-gradient(60vmax 60vmax at 0% 100%,color-mix(in srgb,var(--accent) 35%,#ff9ecb),transparent 60%),
-    var(--bg);
-  background-attachment:fixed;
-}
+    var(--bg)}
 html.glass .tab,html.glass .icon,html.glass .start,html.glass ol,html.glass .empty,
 html.glass .pick button,html.glass .panel{box-shadow:0 4px 20px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.3)}
-.tab,.icon,.start,ol,.empty,.pick button,.panel{
-  -webkit-backdrop-filter:blur(var(--blur)) saturate(1.5);
-  backdrop-filter:blur(var(--blur)) saturate(1.5);
+html.bf .start,html.bf ol,html.bf .empty,html.bf .panel{
+  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
 }
 main{max-width:560px;margin:0 auto;padding:14px 14px 40px;zoom:var(--scale)}
 header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -130,7 +126,8 @@ li.now .n{animation:beat 2.4s ease-in-out infinite}
 .icon.spin{animation:spin .8s linear infinite}
 
 /* ---------- Свой фон, эффекты ---------- */
-#bg{position:fixed;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(var(--bgblur,0px))}
+#bg{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;transform:translateZ(0)}
+#bg.cssblur{inset:-40px;filter:blur(var(--bgblur,0px))}
 #bg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
 #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 .live b{color:var(--accent)}
@@ -229,6 +226,7 @@ function applyUI(syncControls){
   s.setProperty("--bgblur", ui.bgblur + "px");
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
+  r.classList.toggle("bf", ui.blur > 0);
   r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg"));
   const acc = getComputedStyle(r).getPropertyValue("--accent").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -252,11 +250,32 @@ $("#sSc").oninput = e => { ui.scale = +e.target.value; saveUI(); applyUI(false);
 $("#sGlass").onclick = () => { ui.op = 45; ui.blur = 18; saveUI(); applyUI(true); };
 $("#sReset").onclick = () => { ui = Object.assign({}, UI_DEF); saveUI(); applyUI(true); };
 $("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); };
-$("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); };
+$("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); applyBg(); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
 // ---------- Свой фон (сжимается и хранится в браузере) ----------
-function applyBg(){ const u = store.get("bg"); $("#bg").style.backgroundImage = u ? `url("${u}")` : ""; }
+// размытие «запекается» в картинку один раз, а не считается на каждом кадре
+let bgUrl = null, bgTimer, bgTok = 0;
+function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(bakeBg, 120); }
+function bakeBg(){
+  const u = store.get("bg"), el = $("#bg"), tok = ++bgTok;
+  document.documentElement.classList.toggle("hasimg", !!u);
+  el.classList.remove("cssblur");
+  const set = url => { if (tok !== bgTok) return; if (bgUrl && bgUrl !== url) URL.revokeObjectURL(bgUrl); bgUrl = url.startsWith("blob:") ? url : null; el.style.backgroundImage = `url("${url}")`; };
+  if (!u) { el.style.backgroundImage = ""; return; }
+  if (!ui.bgblur) { set(u); return; }
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    if (!("filter" in x)) { set(u); el.classList.add("cssblur"); return; } // старый Safari
+    const k = Math.min(1, 800 / Math.max(img.width, img.height));
+    c.width = img.width * k | 0; c.height = img.height * k | 0;
+    const r = ui.bgblur * Math.max(c.width / innerWidth, c.height / innerHeight), m = r * 2;
+    x.filter = `blur(${r}px)`; x.drawImage(img, -m, -m, c.width + 2*m, c.height + 2*m);
+    c.toBlob(b => b && set(URL.createObjectURL(b)), "image/jpeg", .85);
+  };
+  img.src = u;
+}
 $("#sBgPick").onclick = () => $("#sBgFile").click();
 $("#sBgFile").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -282,32 +301,38 @@ addEventListener("resize", () => { fit(snowC); fit(fxC); });
 let flakes = [], snowOn = false;
 function setSnow(on){
   if (on === snowOn) return; snowOn = on;
-  if (on) { fit(snowC); flakes = Array.from({length: Math.min(120, innerWidth / 8 | 0)}, () =>
+  if (on) { fit(snowC); flakes = Array.from({length: Math.min(70, innerWidth / 12 | 0)}, () =>
     ({x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: 1 + Math.random()*3, v: .4 + Math.random()*1.2, s: Math.random()*6}));
     requestAnimationFrame(snowLoop); }
 }
+const flake = (() => { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d");
+  const g = x.createRadialGradient(8,8,0,8,8,8); g.addColorStop(0,"#fff"); g.addColorStop(.45,"rgba(235,242,250,.9)"); g.addColorStop(1,"rgba(200,215,230,0)");
+  x.fillStyle = g; x.fillRect(0,0,16,16); return c; })();
+let odd = false;
 function snowLoop(){
-  sx.clearRect(0, 0, snowC.width, snowC.height);
-  if (!snowOn) return;
-  sx.fillStyle = "rgba(255,255,255,.9)"; sx.shadowColor = "rgba(0,0,0,.3)"; sx.shadowBlur = 3;
-  for (const f of flakes) {
-    f.y += f.v; f.s += .01; f.x += Math.sin(f.s) * .5;
-    if (f.y > snowC.height + 5) { f.y = -5; f.x = Math.random() * snowC.width; }
-    sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill();
-  }
+  if (!snowOn) { sx.clearRect(0, 0, snowC.width, snowC.height); return; }
   requestAnimationFrame(snowLoop);
+  if (odd = !odd) return;
+  sx.clearRect(0, 0, snowC.width, snowC.height);
+  for (const f of flakes) {
+    f.y += f.v * 2; f.s += .02; f.x += Math.sin(f.s);
+    if (f.y > snowC.height + 5) { f.y = -5; f.x = Math.random() * snowC.width; }
+    sx.drawImage(flake, f.x - f.r*2, f.y - f.r*2, f.r*4, f.r*4);
+  }
 }
 function confetti(){
   if (calm) return; fit(fxC);
   const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
   const cols = ["#ff5d5d","#ffd23f","#3ddc97","#4d9de0","#e15bd3", acc];
-  const ps = Array.from({length: 150}, () => ({x: innerWidth/2, y: innerHeight*.35, vx: (Math.random()-.5)*16,
+  const ps = Array.from({length: 100}, () => ({x: innerWidth/2, y: innerHeight*.35, vx: (Math.random()-.5)*16,
     vy: -Math.random()*14 - 4, w: 5 + Math.random()*7, c: cols[Math.random()*cols.length | 0], a: Math.random()*6}));
   let t = 0;
   (function f(){
     fx.clearRect(0, 0, fxC.width, fxC.height);
     for (const p of ps) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2;
-      fx.save(); fx.translate(p.x, p.y); fx.rotate(p.a); fx.fillStyle = p.c; fx.fillRect(-p.w/2, -p.w/4, p.w, p.w/2); fx.restore(); }
+      if (p.y > fxC.height + 20) continue;
+      const cs = Math.cos(p.a), sn = Math.sin(p.a); fx.setTransform(cs, sn, -sn, cs, p.x, p.y); fx.fillStyle = p.c; fx.fillRect(-p.w/2, -p.w/4, p.w, p.w/2); }
+    fx.setTransform(1, 0, 0, 1, 0, 0);
     if (++t < 170) requestAnimationFrame(f); else fx.clearRect(0, 0, fxC.width, fxC.height);
   })();
 }
