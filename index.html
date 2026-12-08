@@ -34,8 +34,7 @@ html.glass:not(.hasimg) #bg{background:
     radial-gradient(50vmax 50vmax at 100% 40%,color-mix(in srgb,var(--accent) 30%,#7aa7ff),transparent 60%),
     radial-gradient(60vmax 60vmax at 0% 100%,color-mix(in srgb,var(--accent) 35%,#ff9ecb),transparent 60%),
     var(--bg)}
-html.glass .tab,html.glass .icon,html.glass .start,html.glass ol,html.glass .empty,
-html.glass .pick button,html.glass .panel{box-shadow:0 4px 20px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.3)}
+html.glass .start,html.glass ol,html.glass .empty,html.glass .panel{box-shadow:0 4px 16px rgba(0,0,0,.08)}
 html.bf.real .start,html.bf.real ol,html.bf.real .empty,html.bf.real .panel{
   -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
 }
@@ -122,11 +121,11 @@ header{animation:fade .5s backwards}
 .anim ol{animation:fade .3s backwards}
 .anim li{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 50ms + 60ms)}
 .pick button{animation:pop .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i,0) * 35ms)}
-li.now .n{animation:beat 2.4s ease-in-out infinite}
+li.now .n{animation:beat 2.4s ease-in-out 3}
 .icon.spin{animation:spin .8s linear infinite}
 
 /* ---------- Свой фон, эффекты ---------- */
-#bg{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;transform:translateZ(0)}
+#bg{position:fixed;inset:0;z-index:-1;background:center/var(--fit,contain) no-repeat;transform:translateZ(0)}
 #bg.cssblur{inset:-40px;filter:blur(var(--bgblur,0px))}
 #bg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
 #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
@@ -173,6 +172,7 @@ li.now .n{animation:beat 2.4s ease-in-out infinite}
     <label>Прозрачность <output id="oOp"></output><input type="range" id="sOp" min="15" max="100"></label>
     <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
     <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
+    <div class="row"><button id="sFitContain">Вместить целиком</button><button id="sFitCover">Заполнить экран</button></div>
     <div class="row"><button id="sBgPick">🖼 Свой фон</button><button id="sBgDel">Убрать фон</button></div>
     <input type="file" id="sBgFile" accept="image/*" hidden>
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
@@ -206,7 +206,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, real:false};
+const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, real:false, fit:"contain"};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -229,6 +229,9 @@ function applyUI(syncControls){
   setSnow(ui.snow);
   r.classList.toggle("bf", ui.blur > 0);
   r.classList.toggle("real", !!ui.real);
+  s.setProperty("--fit", ui.fit);
+  $("#sFitContain").classList.toggle("main", ui.fit === "contain");
+  $("#sFitCover").classList.toggle("main", ui.fit === "cover");
   applyBg();
   r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg"));
   const acc = getComputedStyle(r).getPropertyValue("--accent").trim();
@@ -254,14 +257,15 @@ $("#sGlass").onclick = () => { ui.op = 45; ui.blur = 18; saveUI(); applyUI(true)
 $("#sReset").onclick = () => { ui = Object.assign({}, UI_DEF); saveUI(); applyUI(true); };
 $("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); };
 $("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); applyBg(); };
+$("#sFitContain").onclick = () => { ui.fit = "contain"; saveUI(); applyUI(false); };
+$("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
 $("#sReal").onchange = e => { ui.real = e.target.checked; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
 // ---------- Свой фон (сжимается и хранится в браузере) ----------
 // размытие «запекается» в картинку один раз, а не считается на каждом кадре
 let bgUrl = null, bgTimer, bgTok = 0, bgKey = "";
-function bgBlur(){ return Math.max(ui.bgblur, ui.real ? 0 : ui.blur); }
-function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(bakeBg, 120); }
+function bgBlur(){ return ui.bgblur; }
 function bakeBg(){
   const u = store.get("bg"), el = $("#bg"), bl = bgBlur();
   document.documentElement.classList.toggle("hasimg", !!u);
@@ -269,18 +273,18 @@ function bakeBg(){
   if (key === bgKey) return;
   bgKey = key; const tok = ++bgTok;
   el.classList.remove("cssblur");
-  const set = url => { if (tok !== bgTok) return; if (bgUrl && bgUrl !== url) URL.revokeObjectURL(bgUrl); bgUrl = url.startsWith("blob:") ? url : null; el.style.backgroundImage = `url("${url}")`; };
-  if (!u) { el.style.backgroundImage = ""; return; }
-  if (!bl) { set(u); return; }
+  // картинка отдаётся как blob-ссылка: браузеру не надо держать мегабайты base64 в стилях
+  const set = url => { if (tok !== bgTok) return URL.revokeObjectURL(url); if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = url; el.style.backgroundImage = `url("${url}")`; };
+  if (!u) { if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = null; el.style.backgroundImage = ""; return; }
   const img = new Image();
   img.onload = () => {
     const c = document.createElement("canvas"), x = c.getContext("2d");
-    if (!("filter" in x)) { set(u); el.classList.add("cssblur"); return; } // старый Safari
-    const k = Math.min(1, 800 / Math.max(img.width, img.height));
-    c.width = img.width * k | 0; c.height = img.height * k | 0;
-    const r = bl * Math.max(c.width / innerWidth, c.height / innerHeight), m = r * 2;
-    x.filter = `blur(${r}px)`; x.drawImage(img, -m, -m, c.width + 2*m, c.height + 2*m);
-    c.toBlob(b => b && set(URL.createObjectURL(b)), "image/jpeg", .85);
+    c.width = img.width; c.height = img.height;
+    if (bl && "filter" in x) {
+      const r = bl * Math.max(c.width / innerWidth, c.height / innerHeight), m = r * 2;
+      x.filter = `blur(${r}px)`; x.drawImage(img, -m, -m, c.width + 2*m, c.height + 2*m);
+    } else { x.drawImage(img, 0, 0); if (bl) el.classList.add("cssblur"); }
+    c.toBlob(bb => bb && set(URL.createObjectURL(bb)), "image/jpeg", .92);
   };
   img.src = u;
 }
@@ -289,10 +293,10 @@ $("#sBgFile").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const img = new Image();
   img.onload = () => {
-    for (const [max, q] of [[1920,.85],[1280,.7],[900,.6]]) {
+    for (const [max, q] of [[2560,.9],[1920,.85],[1280,.7]]) {
       const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const cx = c.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, 0, c.width, c.height);
       try { localStorage.setItem("bg", c.toDataURL("image/jpeg", q)); break; } catch(err){}
     }
     URL.revokeObjectURL(img.src); applyBg(); applyUI(false);
