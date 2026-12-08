@@ -110,7 +110,7 @@ button:active{transform:scale(.95)}
     margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),border-color .3s,visibility 0s .45s;
 }
 .panel.open{
-  max-height:560px;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
+  max-height:1100px;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
   border-color:var(--line);transform:none;
   transition-delay:0s,0s,0s,0s,0s,0s,0s;
 }
@@ -129,6 +129,33 @@ header{animation:fade .5s backwards}
 li.now .n{animation:beat 2.4s ease-in-out infinite}
 .icon.spin{animation:spin .8s linear infinite}
 
+/* ---------- Свой фон, эффекты ---------- */
+#bg{position:fixed;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(var(--bgblur,0px))}
+#bg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
+#snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+.live b{color:var(--accent)}
+.prog{display:block;height:6px;margin-top:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .6s}
+.panel input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.t{min-width:0}.t b{overflow-wrap:anywhere}
+.pick{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+
+/* ---------- Адаптив ---------- */
+@media (max-width:360px){
+  main{padding:10px 10px 32px}
+  li{grid-template-columns:34px 1fr auto;gap:8px;padding-right:10px}
+  .n{font-size:18px}.t b{font-size:15px}.r strong{font-size:16px}
+  .chip{font-size:17px;padding:6px 12px}.icon{width:40px;height:40px}
+}
+@media (min-width:768px){
+  main{max-width:760px;padding:28px 24px 60px}
+  body{font-size:17px}
+  .panel.open{grid-template-columns:1fr 1fr}
+  .panel .row{grid-column:1 / -1}
+}
+@media (hover:hover){.tab:hover,.pick button:hover,.icon:hover{transform:translateY(-2px)}}
+@media (orientation:landscape) and (max-height:500px){main{padding-top:8px}header{margin-bottom:8px}}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
     animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -136,6 +163,7 @@ li.now .n{animation:beat 2.4s ease-in-out infinite}
 </style>
 </head>
 <body>
+<div id="bg"></div><canvas id="snow"></canvas><canvas id="fx"></canvas>
 <main>
   <header>
     <button class="chip" id="clsBtn" aria-label="Сменить класс"></button>
@@ -148,6 +176,11 @@ li.now .n{animation:beat 2.4s ease-in-out infinite}
     <label>Прозрачность <output id="oOp"></output><input type="range" id="sOp" min="15" max="100"></label>
     <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
     <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
+    <div class="row"><button id="sBgPick">🖼 Свой фон</button><button id="sBgDel">Убрать фон</button></div>
+    <input type="file" id="sBgFile" accept="image/*" hidden>
+    <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
+    <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
+    <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
       <button class="main" id="sGlass">Жидкое стекло</button>
       <button id="sReset">Сбросить</button>
@@ -175,7 +208,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, op:100, blur:0, scale:100};
+const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -192,7 +225,11 @@ function applyUI(syncControls){
   s.setProperty("--scale", ui.scale / 100);
   if (ui.accent) { s.setProperty("--accent", ui.accent); s.setProperty("--accent-ink", inkFor(ui.accent)); }
   else { s.removeProperty("--accent"); s.removeProperty("--accent-ink"); }
-  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100);
+  s.setProperty("--dim", ui.dim / 100);
+  s.setProperty("--bgblur", ui.bgblur + "px");
+  $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
+  setSnow(ui.snow);
+  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg"));
   const acc = getComputedStyle(r).getPropertyValue("--accent").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && acc) meta.setAttribute("content", acc);
@@ -201,6 +238,7 @@ function applyUI(syncControls){
   $("#oSc").textContent = ui.scale + "%";
   if (syncControls) {
     $("#sAcc").value = /^#[0-9a-f]{6}$/i.test(acc) ? acc : "#1d4e43";
+    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -213,6 +251,71 @@ $("#sBl").oninput = e => { ui.blur = +e.target.value; saveUI(); applyUI(false); 
 $("#sSc").oninput = e => { ui.scale = +e.target.value; saveUI(); applyUI(false); };
 $("#sGlass").onclick = () => { ui.op = 45; ui.blur = 18; saveUI(); applyUI(true); };
 $("#sReset").onclick = () => { ui = Object.assign({}, UI_DEF); saveUI(); applyUI(true); };
+$("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); };
+$("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); };
+$("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
+
+// ---------- Свой фон (сжимается и хранится в браузере) ----------
+function applyBg(){ const u = store.get("bg"); $("#bg").style.backgroundImage = u ? `url("${u}")` : ""; }
+$("#sBgPick").onclick = () => $("#sBgFile").click();
+$("#sBgFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    for (const [max, q] of [[1920,.85],[1280,.7],[900,.6]]) {
+      const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      try { localStorage.setItem("bg", c.toDataURL("image/jpeg", q)); break; } catch(err){}
+    }
+    URL.revokeObjectURL(img.src); applyBg(); applyUI(false);
+  };
+  img.src = URL.createObjectURL(f); e.target.value = "";
+};
+$("#sBgDel").onclick = () => { try { localStorage.removeItem("bg"); } catch(e){} applyBg(); applyUI(false); };
+
+// ---------- Снег и конфетти ----------
+const snowC = $("#snow"), sx = snowC.getContext("2d"), fxC = $("#fx"), fx = fxC.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fit = c => { c.width = innerWidth; c.height = innerHeight; };
+addEventListener("resize", () => { fit(snowC); fit(fxC); });
+let flakes = [], snowOn = false;
+function setSnow(on){
+  if (on === snowOn) return; snowOn = on;
+  if (on) { fit(snowC); flakes = Array.from({length: Math.min(120, innerWidth / 8 | 0)}, () =>
+    ({x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: 1 + Math.random()*3, v: .4 + Math.random()*1.2, s: Math.random()*6}));
+    requestAnimationFrame(snowLoop); }
+}
+function snowLoop(){
+  sx.clearRect(0, 0, snowC.width, snowC.height);
+  if (!snowOn) return;
+  sx.fillStyle = "rgba(255,255,255,.9)"; sx.shadowColor = "rgba(0,0,0,.3)"; sx.shadowBlur = 3;
+  for (const f of flakes) {
+    f.y += f.v; f.s += .01; f.x += Math.sin(f.s) * .5;
+    if (f.y > snowC.height + 5) { f.y = -5; f.x = Math.random() * snowC.width; }
+    sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 7); sx.fill();
+  }
+  requestAnimationFrame(snowLoop);
+}
+function confetti(){
+  if (calm) return; fit(fxC);
+  const acc = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  const cols = ["#ff5d5d","#ffd23f","#3ddc97","#4d9de0","#e15bd3", acc];
+  const ps = Array.from({length: 150}, () => ({x: innerWidth/2, y: innerHeight*.35, vx: (Math.random()-.5)*16,
+    vy: -Math.random()*14 - 4, w: 5 + Math.random()*7, c: cols[Math.random()*cols.length | 0], a: Math.random()*6}));
+  let t = 0;
+  (function f(){
+    fx.clearRect(0, 0, fxC.width, fxC.height);
+    for (const p of ps) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += .2;
+      fx.save(); fx.translate(p.x, p.y); fx.rotate(p.a); fx.fillStyle = p.c; fx.fillRect(-p.w/2, -p.w/4, p.w, p.w/2); fx.restore(); }
+    if (++t < 170) requestAnimationFrame(f); else fx.clearRect(0, 0, fxC.width, fxC.height);
+  })();
+}
+// пасхалка: 5 тапов по «Обновлено…»
+let taps = 0, tapT;
+$("#upd").onclick = () => { clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1200); if (++taps >= 5) { taps = 0; confetti(); } };
+
+applyBg();
 applyUI(true);
 
 // ---------- Расписание ----------
@@ -294,14 +397,25 @@ function renderDay(){
     if (st && sl.length) { const o = sl.findIndex(b => b[0] === st); if (o > 0) off = o; }
     const isToday = sameDay(toDate(d.date), today0());
     const nowM = new Date().getHours()*60 + new Date().getMinutes();
-    html += "<ol>" + d.lessons.map((l, k) => {
+    const times = [];
+    const list = "<ol>" + d.lessons.map((l, k) => {
       const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
       const now = isToday && b && nowM >= mins(b[0]) && nowM < mins(b[1]);
+      if (b) times.push({s: mins(b[0]), e: mins(b[1]), i: l.i});
       const col = l.color ? `--c:${esc(l.color)};` : "";
       return `<li class="${now ? "now" : ""}" style="${col}--i:${k}"><span class="n">${l.i}</span>
         <div class="t"><b>${esc(l.subject)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ""}</div>
         <div class="r">${l.room ? `<strong>${esc(l.room)}</strong>` : ""}${b ? `<time>${b[0]}–${b[1]}</time>` : ""}</div></li>`;
     }).join("") + "</ol>";
+    let info = "";
+    if (isToday && times.length) {
+      const fmt = m => m < 60 ? m + " мин" : `${m / 60 | 0} ч ${m % 60} мин`;
+      const cur = times.find(x => nowM >= x.s && nowM < x.e), nxt = times.find(x => x.s > nowM);
+      if (cur) info = `Идёт ${cur.i}-й урок · до звонка <b>${fmt(cur.e - nowM)}</b><i class="prog"><i style="width:${Math.round((nowM - cur.s) / (cur.e - cur.s) * 100)}%"></i></i>`;
+      else if (nxt) info = `${nxt.i}-й урок через <b>${fmt(nxt.s - nowM)}</b>`;
+      else { info = "Уроки закончились 🎉"; if (store.get("party") !== d.date) { store.set("party", d.date); setTimeout(confetti, 400); } }
+    }
+    html += (info ? `<p class="start live">${info}</p>` : "") + list;
   }
   const box = $("#day");
   box.className = animateNext ? "anim" : "";
@@ -317,6 +431,22 @@ function renderPick(names){
     cls = b.dataset.c; store.set("cls", cls); picking = false; dayIdx = null; animateNext = true; render();
   });
 }
+
+// свайпы и стрелки для смены дня
+const go = dir => { const t = document.querySelectorAll(".tab")[dayIdx + dir]; if (t) t.click(); };
+let tx = null, ty = 0;
+$("#app").addEventListener("touchstart", e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, {passive: true});
+$("#app").addEventListener("touchend", e => {
+  if (tx === null || picking || e.target.closest(".tabs")) { tx = null; return; }
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input") || picking) return;
+  if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1);
+});
+// живой отсчёт до звонка
+setInterval(() => { if (data && cls && !picking && dayIdx !== null && $("#day") && !document.hidden) renderDay(); }, 30000);
 
 $("#clsBtn").onclick = () => { picking = !picking; animateNext = true; render(); };
 $("#refBtn").onclick = async () => {
