@@ -57,8 +57,11 @@ def download_id(fid, dest_base):
 
 def school_day(date):
     """'09.12' -> порядковый день учебного года (сентябрь..август), для сравнения дат."""
-    dd, mm = (int(p) for p in date.split("."))
-    return dt.date(2003 if mm >= 7 else 2004, mm, dd).toordinal()
+    try:
+        dd, mm = (int(p) for p in date.split("."))
+        return dt.date(2003 if mm >= 7 else 2004, mm, dd).toordinal()
+    except ValueError:
+        return None  # опечатка в таблице, например «00.12»
 
 
 def list_folder(folder_id, pattern):
@@ -83,13 +86,17 @@ def collect_all(cands, workdir, keep_days=14):
         try:
             path = download_id(fid, os.path.join(workdir, fid))
             data = parse(to_docx(path))
+            bad = {d["date"] for days in data.values() for d in days if school_day(d["date"]) is None}
+            if bad:
+                print("  ", title, "битые даты, пропускаю эти дни:", bad)
+                data = {c: [d for d in days if d["date"] not in bad] for c, days in data.items()}
+            last = max((school_day(d["date"]) for days in data.values() for d in days), default=0)
+            print("  ", title, fid, "последняя дата:", dt.date.fromordinal(last).strftime("%d.%m") if last else "нет")
+            with open(path, "rb") as f:
+                files.append((last, data, hashlib.sha256(f.read()).hexdigest()))
         except Exception as e:  # noqa
             print("  пропускаю", title, fid, "-", e)
             continue
-        last = max((school_day(d["date"]) for days in data.values() for d in days), default=0)
-        print("  ", title, fid, "последняя дата:", last)
-        with open(path, "rb") as f:
-            files.append((last, data, hashlib.sha256(f.read()).hexdigest()))
     if not files:
         return None
     files.sort(key=lambda x: x[0])  # старые первыми, свежие перезаписывают
