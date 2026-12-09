@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d4e43">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -38,10 +39,11 @@ html.glass .start,html.glass ol,html.glass .empty,html.glass .panel{box-shadow:0
 /* Настоящее стекло без лагов: размытие стоит на ОДНОЙ неподвижной панели (#app), а скроллится только её содержимое.
    Фон за панелью не меняется при скролле, поэтому браузеру не нужно пересчитывать размытие каждый кадр. */
 html.bf.real .panel{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
-html.bf.real #app{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
+html.bf.real #app{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html.bf #app{
   background:color-mix(in srgb,var(--card-base) calc(var(--op) * .35%),transparent);
   border:1px solid var(--line);border-radius:22px;padding:12px 12px 28px;box-shadow:0 6px 24px rgba(0,0,0,.1)}
-html.bf.real .start,html.bf.real ol,html.bf.real .empty{background:color-mix(in srgb,var(--card-base) calc(var(--op) * .5%),transparent);box-shadow:none}
+html.bf .start,html.bf ol,html.bf .empty{background:color-mix(in srgb,var(--card-base) calc(var(--op) * .5%),transparent);box-shadow:none}
 html,body{overflow:hidden}
 main{max-width:560px;margin:0 auto;padding:14px 14px 0;zoom:var(--scale);display:flex;flex-direction:column;
   height:calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / var(--scale))}
@@ -144,6 +146,10 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 /* ---------- Свой фон, эффекты ---------- */
 #bg{position:fixed;inset:0;z-index:-1;background:center/var(--fit,contain) no-repeat;transform:translateZ(0)}
 #bg.cssblur{inset:-40px;filter:blur(var(--bgblur,0px))}
+#glassbg{position:fixed;inset:0;z-index:-1;display:none;background:center/var(--fit,contain) no-repeat;transform:translateZ(0);clip-path:inset(100%)}
+#glassbg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
+html.baked.hasimg.bf #glassbg{display:block}
+#bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,contain)}
 #bg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
 #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 .live b{color:var(--accent)}
@@ -200,7 +206,7 @@ li[data-k]{cursor:pointer}
 </style>
 </head>
 <body>
-<div id="bg"></div><canvas id="snow"></canvas><canvas id="fx"></canvas>
+<div id="bg"></div><div id="glassbg"></div><canvas id="snow"></canvas><canvas id="fx"></canvas>
 <main>
   <header>
     <button class="chip" id="clsBtn" aria-label="Сменить класс"></button>
@@ -215,11 +221,11 @@ li[data-k]{cursor:pointer}
     <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
     <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
     <div class="row"><button id="sFitContain">Вместить целиком</button><button id="sFitCover">Заполнить экран</button></div>
-    <div class="row"><button id="sBgPick">🖼 Свой фон</button><button id="sBgDel">Убрать фон</button></div>
-    <input type="file" id="sBgFile" accept="image/*" hidden>
+    <div class="row"><button id="sBgPick">🖼 Фон: фото, GIF, видео</button><button id="sBgDel">Убрать фон</button></div>
+    <input type="file" id="sBgFile" accept="image/*,video/*" hidden>
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
-    <label>Лёгкий режим (без настоящего стекла) <input type="checkbox" id="sReal"></label>
+    <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
     <label>Анимации <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="off">Выкл</option></select></label>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
@@ -249,7 +255,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fake:false, fit:"contain", anim:"smooth"};
+const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fit:"contain", anim:"smooth", mode:"baked"};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -271,13 +277,16 @@ function applyUI(syncControls){
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
   r.dataset.anim = ui.anim;
-  r.classList.toggle("bf", ui.blur > 0);
-  r.classList.toggle("real", !ui.fake);
+  if ("fake" in ui) { ui.mode = ui.fake ? "lite" : "baked"; delete ui.fake; saveUI(); }
+  const media = !!store.get("bgkind");   // GIF и видео нельзя «запечь» — для них стекло настоящее
+  r.classList.toggle("bf", ui.blur > 0 && ui.mode !== "lite");
+  r.classList.toggle("real", ui.mode === "real" || (ui.mode === "baked" && media));
+  r.classList.toggle("baked", ui.mode === "baked" && !media);
   s.setProperty("--fit", ui.fit);
   $("#sFitContain").classList.toggle("main", ui.fit === "contain");
   $("#sFitCover").classList.toggle("main", ui.fit === "cover");
   applyBg();
-  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg"));
+  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg") || media);
   const acc = getComputedStyle(r).getPropertyValue("--accent").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && acc) meta.setAttribute("content", acc);
@@ -286,7 +295,7 @@ function applyUI(syncControls){
   $("#oSc").textContent = ui.scale + "%";
   if (syncControls) {
     $("#sAcc").value = /^#[0-9a-f]{6}$/i.test(acc) ? acc : "#1d4e43";
-    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sReal").checked = !!ui.fake;
+    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sMode").value = ui.mode;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -304,24 +313,40 @@ $("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false)
 $("#sFitContain").onclick = () => { ui.fit = "contain"; saveUI(); applyUI(false); };
 $("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
 $("#sAnim").onchange = e => { ui.anim = e.target.value; saveUI(); applyUI(false); if ($("#day")) { animateNext = true; renderDay(); } };
-$("#sReal").onchange = e => { ui.fake = e.target.checked; saveUI(); applyUI(false); };
+$("#sMode").onchange = e => { ui.mode = e.target.value; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
 // ---------- Свой фон (сжимается и хранится в браузере) ----------
 // размытие «запекается» в картинку один раз, а не считается на каждом кадре
-let bgUrl = null, bgTimer, bgTok = 0, bgKey = "";
-function bgBlur(){ return ui.bgblur; }
-function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(bakeBg, 120); }
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const o = indexedDB.open("sched", 1); o.onupgradeneeded = () => o.result.createObjectStore("kv"); o.onerror = () => rej(o.error);
+  o.onsuccess = () => { const t = o.result.transaction("kv", mode), rq = fn(t.objectStore("kv")); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); };
+});
+const idbSet = (k, v) => idb("readwrite", s => s.put(v, k)), idbGet = k => idb("readonly", s => s.get(k)), idbDel = k => idb("readwrite", s => s.delete(k));
+let bgUrl = null, bgTimer, bgTok = 0, bgKey = "", glUrl = null, glKey = "", glTok = 0;
+const bgBlur = () => ui.bgblur;
+function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(() => { bakeBg(); bakeGlass(); }, 120); }
 function bakeBg(){
-  const u = store.get("bg"), el = $("#bg"), bl = bgBlur();
-  document.documentElement.classList.toggle("hasimg", !!u);
-  const key = (u ? u.length + u.slice(-40) : "") + "|" + bl;
+  const u = store.get("bg"), kind = store.get("bgkind"), el = $("#bg"), bl = bgBlur();
+  document.documentElement.classList.toggle("hasimg", !!u || !!kind);
+  const key = (kind || "") + (u ? u.length + u.slice(-40) : "") + "|" + bl;
   if (key === bgKey) return;
   bgKey = key; const tok = ++bgTok;
   el.classList.remove("cssblur");
-  // картинка отдаётся как blob-ссылка: браузеру не надо держать мегабайты base64 в стилях
-  const set = url => { if (tok !== bgTok) return URL.revokeObjectURL(url); if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = url; el.style.backgroundImage = `url("${url}")`; };
-  if (!u) { if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = null; el.style.backgroundImage = ""; return; }
+  const setUrl = url => { if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = url; };
+  const clearVideo = () => { const v = $("#bgv"); if (v) v.remove(); };
+  if (kind) {   // GIF / видео лежат в IndexedDB (в localStorage не влезают)
+    idbGet("bgm").then(blob => {
+      if (tok !== bgTok || !blob) return;
+      const url = URL.createObjectURL(blob); setUrl(url);
+      if (bl) el.classList.add("cssblur");
+      if (kind === "gif") { clearVideo(); el.style.backgroundImage = `url("${url}")`; }
+      else { el.style.backgroundImage = ""; let v = $("#bgv"); if (!v) { v = document.createElement("video"); v.id = "bgv"; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", ""); el.prepend(v); } v.src = url; v.play().catch(() => {}); }
+    }).catch(() => {});
+    return;
+  }
+  clearVideo();
+  if (!u) { setUrl(null); el.style.backgroundImage = ""; return; }
   const img = new Image();
   img.onload = () => {
     const c = document.createElement("canvas"), x = c.getContext("2d");
@@ -330,13 +355,47 @@ function bakeBg(){
       const r = bl * Math.max(c.width / innerWidth, c.height / innerHeight), m = r * 2;
       x.filter = `blur(${r}px)`; x.drawImage(img, -m, -m, c.width + 2*m, c.height + 2*m);
     } else { x.drawImage(img, 0, 0); if (bl) el.classList.add("cssblur"); }
-    c.toBlob(bb => bb && set(URL.createObjectURL(bb)), "image/jpeg", .92);
+    c.toBlob(bb => { if (!bb || tok !== bgTok) return; const url = URL.createObjectURL(bb); setUrl(url); el.style.backgroundImage = `url("${url}")`; }, "image/jpeg", .92);
   };
   img.src = u;
 }
+// «Запечённое» стекло: заранее размытая копия фона, обрезанная под панель. Выглядит как настоящее стекло, но на скролле ничего не считается.
+function syncGlass(){
+  const g = $("#glassbg"), a = $("#app"); if (!g || !a) return;
+  const r = a.getBoundingClientRect();
+  g.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 22px)`;
+}
+function bakeGlass(){
+  const el = $("#glassbg"), u = store.get("bg"), on = ui.mode === "baked" && ui.blur > 0 && u && !store.get("bgkind");
+  const key = on ? u.length + u.slice(-40) + "|" + ui.blur + "|" + ui.bgblur + "|" + ui.fit + "|" + innerWidth + "x" + innerHeight : "";
+  if (key === glKey) return; glKey = key; const tok = ++glTok;
+  if (!on) { el.style.backgroundImage = ""; return; }
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"), x = c.getContext("2d"); if (!("filter" in x)) return;
+    const k0 = Math.min(1, 800 / Math.max(img.width, img.height));
+    c.width = img.width * k0 | 0; c.height = img.height * k0 | 0;
+    const kd = ui.fit === "cover" ? Math.max(innerWidth / img.width, innerHeight / img.height) : Math.min(innerWidth / img.width, innerHeight / img.height);
+    const r = Math.hypot(ui.blur, ui.bgblur) * k0 / kd;
+    x.filter = `blur(${r}px)`; x.drawImage(img, -r, -r, c.width + 2*r, c.height + 2*r);
+    c.toBlob(b => { if (!b || tok !== glTok) return; if (glUrl) URL.revokeObjectURL(glUrl); glUrl = URL.createObjectURL(b); el.style.backgroundImage = `url("${glUrl}")`; syncGlass(); }, "image/jpeg", .85);
+  };
+  img.src = u;
+}
+new ResizeObserver(syncGlass).observe($("#app"));
+addEventListener("resize", () => { syncGlass(); applyBg(); });
+document.addEventListener("visibilitychange", () => { const v = $("#bgv"); if (v) document.hidden ? v.pause() : v.play().catch(() => {}); });
+
 $("#sBgPick").onclick = () => $("#sBgFile").click();
-$("#sBgFile").onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
+$("#sBgFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.type === "image/gif" || f.type.startsWith("video/")) {   // анимированный фон
+    const video = f.type.startsWith("video/"), max = video ? 40e6 : 25e6;
+    if (f.size > max) { alert(`Файл слишком большой. Максимум ${max / 1e6} МБ.`); return; }
+    try { await idbSet("bgm", f); } catch (err) { alert("Не удалось сохранить файл."); return; }
+    try { localStorage.removeItem("bg"); } catch (err) {}
+    store.set("bgkind", video ? "video" : "gif"); bgKey = ""; applyBg(); applyUI(false); return;
+  }
   const img = new Image();
   img.onload = () => {
     for (const [max, q] of [[2560,.9],[1920,.85],[1280,.7]]) {
@@ -345,11 +404,12 @@ $("#sBgFile").onchange = e => {
       const cx = c.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, 0, c.width, c.height);
       try { localStorage.setItem("bg", c.toDataURL("image/jpeg", q)); break; } catch(err){}
     }
-    URL.revokeObjectURL(img.src); applyBg(); applyUI(false);
+    try { localStorage.removeItem("bgkind"); } catch (err) {} idbDel("bgm").catch(() => {});
+    URL.revokeObjectURL(img.src); bgKey = ""; applyBg(); applyUI(false);
   };
-  img.src = URL.createObjectURL(f); e.target.value = "";
+  img.src = URL.createObjectURL(f);
 };
-$("#sBgDel").onclick = () => { try { localStorage.removeItem("bg"); } catch(e){} applyBg(); applyUI(false); };
+$("#sBgDel").onclick = () => { try { localStorage.removeItem("bg"); localStorage.removeItem("bgkind"); } catch(e){} idbDel("bgm").catch(() => {}); bgKey = ""; applyBg(); applyUI(false); };
 
 // ---------- Снег и конфетти ----------
 const snowC = $("#snow"), sx = snowC.getContext("2d"), fxC = $("#fx"), fx = fxC.getContext("2d");
@@ -414,19 +474,24 @@ applyUI(true);
 let teach = false, tDay = null;
 let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
 
-async function load(){
+const getJSON = async (u, ms = 8000) => {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, {cache: "no-store", signal: c.signal}); if (!r.ok) throw 0; const j = await r.json(); if (!j || !j.classes) throw 0; return j; }
+  finally { clearTimeout(t); }
+};
+async function load(force){
+  const had = !!data;
+  if (!had) {   // мгновенно показываем сохранённое расписание, пока грузится свежее
+    try { const c = store.get("cache"); if (c) { data = JSON.parse(c); dayIdx = null; render(); } } catch (e) { data = null; }
+  }
   let j = null;
-  for (const u of [RAW + "?" + Date.now(), "schedule.json?" + Date.now()]) {
-    try { const r = await fetch(u, {cache:"no-store"}); if (r.ok) { j = await r.json(); break; } } catch(e){}
-  }
-  if (j) { store.set("cache", JSON.stringify(j)); data = j; $("#foot").textContent = ""; }
-  else {
-    const c = store.get("cache");
-    if (c) { data = JSON.parse(c); $("#foot").textContent = "Нет интернета: показаны сохранённые данные."; }
-    else { $("#app").innerHTML = '<div class="empty">Не удалось загрузить расписание. Проверь интернет и нажми ⟳.</div>'; return; }
-  }
-  dayIdx = null;
-  render();
+  try { j = await Promise.any([getJSON(RAW + "?" + Date.now()), getJSON("schedule.json?" + Date.now())]); } catch (e) {}
+  if (j) {
+    store.set("cache", JSON.stringify(j)); $("#foot").textContent = "";
+    const changed = !data || j.generated_at !== data.generated_at || j.source_hash !== data.source_hash;
+    if (changed || force) { const first = !data; data = j; if (first) dayIdx = null; render(); }
+  } else if (data) { $("#foot").textContent = "Нет интернета: показаны сохранённые данные."; }
+  else { $("#app").innerHTML = '<div class="empty">Не удалось загрузить расписание. Проверь интернет и нажми ⟳.</div>'; }
 }
 
 const toDate = s => { const [d,m] = s.split(".").map(Number); return new Date(new Date().getFullYear(), m-1, d); };
@@ -746,7 +811,7 @@ setInterval(() => { if (data && cls && !picking && dayIdx !== null && $("#day") 
 $("#clsBtn").onclick = () => { if (chat) { closeChat(); return; } if (teach) { teach = false; picking = true; } else picking = !picking; animateNext = true; render(); };
 $("#refBtn").onclick = async () => {
   const b = $("#refBtn"); b.disabled = true; b.classList.add("spin"); animateNext = true;
-  await load();
+  await load(true);
   b.disabled = false; b.classList.remove("spin");
   const f = $("#foot"), t = new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
   f.textContent = (f.textContent ? f.textContent + " " : "") + "Проверено в " + t + ".";
