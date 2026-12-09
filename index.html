@@ -152,6 +152,11 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 @media (hover:hover){.tab:hover,.pick button:hover,.icon:hover{transform:translateY(-2px)}}
 @media (orientation:landscape) and (max-height:500px){main{padding-top:8px}header{margin-bottom:8px}}
 
+li.meal{background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:.92em}
+li.meal .n{font-size:20px}
+li[data-k]{cursor:pointer}
+.nt{display:block;margin-top:2px;color:var(--accent)}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
     animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -177,7 +182,7 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
     <input type="file" id="sBgFile" accept="image/*" hidden>
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
-    <label>Честное стекло (может лагать) <input type="checkbox" id="sReal"></label>
+    <label>Лёгкий режим (без настоящего стекла) <input type="checkbox" id="sReal"></label>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
       <button class="main" id="sGlass">Жидкое стекло</button>
@@ -206,7 +211,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, real:false, fit:"contain"};
+const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fake:false, fit:"contain"};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -228,7 +233,7 @@ function applyUI(syncControls){
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
   r.classList.toggle("bf", ui.blur > 0);
-  r.classList.toggle("real", !!ui.real);
+  r.classList.toggle("real", !ui.fake);
   s.setProperty("--fit", ui.fit);
   $("#sFitContain").classList.toggle("main", ui.fit === "contain");
   $("#sFitCover").classList.toggle("main", ui.fit === "cover");
@@ -242,7 +247,7 @@ function applyUI(syncControls){
   $("#oSc").textContent = ui.scale + "%";
   if (syncControls) {
     $("#sAcc").value = /^#[0-9a-f]{6}$/i.test(acc) ? acc : "#1d4e43";
-    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sReal").checked = !!ui.real;
+    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sReal").checked = !!ui.fake;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -259,7 +264,7 @@ $("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); 
 $("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); applyBg(); };
 $("#sFitContain").onclick = () => { ui.fit = "contain"; saveUI(); applyUI(false); };
 $("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
-$("#sReal").onchange = e => { ui.real = e.target.checked; saveUI(); applyUI(false); };
+$("#sReal").onchange = e => { ui.fake = e.target.checked; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
 // ---------- Свой фон (сжимается и хранится в браузере) ----------
@@ -321,6 +326,14 @@ function setSnow(on){
 const flake = (() => { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d");
   const g = x.createRadialGradient(8,8,0,8,8,8); g.addColorStop(0,"#fff"); g.addColorStop(.45,"rgba(235,242,250,.9)"); g.addColorStop(1,"rgba(200,215,230,0)");
   x.fillStyle = g; x.fillRect(0,0,16,16); return c; })();
+(() => { let on = false, last = 0, ds = [], to;
+  const tick = t => { if (!on) return; if (last) ds.push(t - last); last = t;
+    if (ds.length >= 45) { const avg = ds.reduce((a, b) => a + b) / ds.length; ds = [];
+      if (avg > 26 && !ui.fake && ui.blur > 6) { ui.blur = Math.max(6, ui.blur - 4); saveUI(); applyUI(false); } }
+    requestAnimationFrame(tick); };
+  addEventListener("scroll", () => { if (!on) { on = true; last = 0; ds = []; requestAnimationFrame(tick); }
+    clearTimeout(to); to = setTimeout(() => on = false, 200); }, {passive: true});
+})();
 let odd = false, scrolling = 0;
 addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => scrolling = 0, 150); }, {passive: true});
 function snowLoop(){
@@ -433,24 +446,38 @@ function renderDay(){
     html += `<div class="empty">На этот день в таблице замен ничего нет.</div>`;
   } else {
     let off = 0;
-    if (st && sl.length) { const o = sl.findIndex(b => b[0] === st); if (o > 0) off = o; }
+    if (st && sl.length) {
+      let o = sl.findIndex(b => b[0] === st);
+      if (o < 0) { let best = 1e9; sl.forEach((b, j) => { const df = Math.abs(mins(b[0]) - mins(st)); if (df < best) { best = df; o = j; } }); if (best > 15) o = -1; }
+      if (o > 0) off = o;
+    }
     const isToday = sameDay(toDate(d.date), today0());
     const nowM = new Date().getHours()*60 + new Date().getMinutes();
-    const times = [];
+    const times = [], meals = [], isNine = /^9/.test(cls);
     const list = "<ol>" + d.lessons.map((l, k) => {
       const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
       const now = isToday && b && nowM >= mins(b[0]) && nowM < mins(b[1]);
       if (b) times.push({s: mins(b[0]), e: mins(b[1]), i: l.i});
       const col = l.color ? `--c:${esc(l.color)};` : "";
-      return `<li class="${now ? "now" : ""}" style="${col}--i:${k}"><span class="n">${l.i}</span>
-        <div class="t"><b>${esc(l.subject)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ""}</div>
+      const mine = store.get("note:" + d.date + "|" + l.subject);
+      let row = `<li class="${now ? "now" : ""}" data-k="${esc(d.date + "|" + l.subject)}" style="${col}--i:${k}"><span class="n">${l.i}</span>
+        <div class="t"><b>${esc(l.subject)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ""}${mine ? `<small class="nt">📝 ${esc(mine)}</small>` : ""}</div>
         <div class="r">${l.room ? `<strong>${esc(l.room)}</strong>` : ""}${b ? `<time>${b[0]}–${b[1]}</time>` : ""}</div></li>`;
+      // 9 классы едят после 3-го и 6-го звонка (считаем по расписанию звонков, а не по порядку в таблице)
+      const bell = off + l.i;
+      if (isNine && b && (bell === 3 || bell === 6) && k < d.lessons.length - 1) {
+        const nx = sl[bell], tt = nx ? `${b[1]}–${nx[0]}` : `после ${b[1]}`;
+        if (nx) meals.push({s: mins(b[1]), e: mins(nx[0])});
+        row += `<li class="meal"><span class="n">🍽</span><div class="t"><b>После этого урока можно идти есть</b><small>перемена ${tt}</small></div></li>`;
+      }
+      return row;
     }).join("") + "</ol>";
     let info = "";
     if (isToday && times.length) {
       const fmt = m => m < 60 ? m + " мин" : `${m / 60 | 0} ч ${m % 60} мин`;
       const cur = times.find(x => nowM >= x.s && nowM < x.e), nxt = times.find(x => x.s > nowM);
       if (cur) info = `Идёт ${cur.i}-й урок · до звонка <b>${fmt(cur.e - nowM)}</b><i class="prog"><i style="width:${Math.round((nowM - cur.s) / (cur.e - cur.s) * 100)}%"></i></i>`;
+      else if (meals.find(x => nowM >= x.s && nowM < x.e)) info = `🍽 Можно идти есть · до <b>${fmt(meals.find(x => nowM >= x.s && nowM < x.e).e - nowM)}</b>`;
       else if (nxt) info = `${nxt.i}-й урок через <b>${fmt(nxt.s - nowM)}</b>`;
       else { info = "Уроки закончились 🎉"; if (store.get("party") !== d.date) { store.set("party", d.date); setTimeout(confetti, 400); } }
     }
@@ -461,6 +488,14 @@ function renderDay(){
   animateNext = false;
   box.innerHTML = html;
 }
+
+$("#app").addEventListener("click", e => {
+  const li = e.target.closest("#day li[data-k]"); if (!li) return;
+  const k = "note:" + li.dataset.k, v = prompt("Заметка к уроку (ДЗ, что взять). Пусто — удалить:", store.get(k) || "");
+  if (v === null) return;
+  try { v.trim() ? localStorage.setItem(k, v.trim()) : localStorage.removeItem(k); } catch(err){}
+  renderDay();
+});
 
 function renderPick(names){
   $("#clsBtn").textContent = cls || "?";
