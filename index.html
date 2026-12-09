@@ -266,6 +266,7 @@ $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(fals
 // размытие «запекается» в картинку один раз, а не считается на каждом кадре
 let bgUrl = null, bgTimer, bgTok = 0, bgKey = "";
 function bgBlur(){ return ui.bgblur; }
+function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(bakeBg, 120); }
 function bakeBg(){
   const u = store.get("bg"), el = $("#bg"), bl = bgBlur();
   document.documentElement.classList.toggle("hasimg", !!u);
