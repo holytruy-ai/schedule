@@ -226,6 +226,7 @@ li[data-k]{cursor:pointer}
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
     <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
+    <small id="ffHint" hidden style="color:var(--mute)">В Firefox настоящее стекло работает медленно, лучше «Запечённое».</small>
     <label>Анимации <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="off">Выкл</option></select></label>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
@@ -278,6 +279,10 @@ function applyUI(syncControls){
   setSnow(ui.snow);
   r.dataset.anim = ui.anim;
   if ("fake" in ui) { ui.mode = ui.fake ? "lite" : "baked"; delete ui.fake; saveUI(); }
+  const isFF = /firefox/i.test(navigator.userAgent);
+  if (isFF && ui.mode === "real" && !store.get("ffmode")) { ui.mode = "baked"; saveUI(); }   // один раз: в Firefox backdrop-filter тормозит
+  if (isFF) store.set("ffmode", "1");
+  $("#ffHint").hidden = !(isFF && ui.mode === "real");
   const media = !!store.get("bgkind");   // GIF и видео нельзя «запечь» — для них стекло настоящее
   r.classList.toggle("bf", ui.blur > 0 && ui.mode !== "lite");
   r.classList.toggle("real", ui.mode === "real" || (ui.mode === "baked" && media));
