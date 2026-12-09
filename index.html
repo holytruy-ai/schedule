@@ -161,6 +161,11 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 .cbar{display:flex;gap:8px;margin-top:10px}
 .cbar input,.cgate input{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px;min-width:0}
 #cNick{width:92px}#cText{flex:1}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle}
+.msg small .av{width:18px;height:18px;margin-right:4px}
+.myav{flex:none;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;padding:0;color:inherit}
+.myav img{width:100%;height:100%;object-fit:cover}
+.arow{display:flex;gap:10px;align-items:center;margin-bottom:6px}
 .cgate{display:flex;flex-direction:column;gap:10px}
 li.meal{display:block;padding:4px 14px 4px 18px;font-size:12.5px;color:var(--mute);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dchip{font:inherit;color:inherit;cursor:pointer}
@@ -522,6 +527,20 @@ const NTFY = "https://ntfy.sh/";
 let chat = false, chatES = null, chatWith = null;
 const cid = (() => { let v = store.get("cid"); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("cid", v); } return v; })();
 const myCode = (() => { let v = store.get("mycode"); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); store.set("mycode", v); } return v; })();
+const AV_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+const myAv = () => { const v = store.get("myav"); return v && AV_RE.test(v) ? v : ""; };
+const avOf = c => { const v = store.get("av:" + c); return v && AV_RE.test(v) ? v : ""; };
+function makeAvatar(file, done){   // фото -> квадрат 72×72, ~2–3 КБ
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 72;
+    const k = Math.min(img.width, img.height), x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, 72, 72);
+    URL.revokeObjectURL(img.src); done(c.toDataURL("image/jpeg", .6));
+  };
+  img.src = URL.createObjectURL(file);
+}
 const fmtCode = c => c.replace(/(.{4})(?=.)/g, "$1-");
 const normCode = c => c.toLowerCase().replace(/[\s-]/g, "");
 const getFriends = () => { try { return JSON.parse(store.get("friends") || "[]"); } catch (e) { return []; } };
@@ -539,12 +558,18 @@ function renderFriends(){
   $("#app").innerHTML = `<div id="chatBox">${back}
     <p class="start">Твой код: <b>${fmtCode(myCode)}</b> <button class="x" id="cCopy" aria-label="Копировать">📋</button><br>
     <small>Отправь его другу. Переписка откроется, когда вы оба добавите коды друг друга.</small></p>
-    <input class="tsearch" id="gNick" maxlength="24" placeholder="Твой ник" value="${esc(store.get("nick") || "")}">
-    ${list.length ? "<ol>" + list.map((f, i) => `<li data-i="${i}" style="cursor:pointer"><span class="n">👤</span><div class="t"><b>${esc(f.n)}</b></div><div class="r"><button class="x" data-rm="${i}" aria-label="Удалить">✕</button></div></li>`).join("") + "</ol>" : '<div class="empty">Друзей пока нет. Добавь первого ниже.</div>'}
+    <div class="arow"><button class="myav" id="avBtn" aria-label="Выбрать аватарку">${myAv() ? `<img src="${myAv()}" alt="">` : "📷"}</button>
+      <input class="tsearch" id="gNick" style="margin:0;flex:1" maxlength="24" placeholder="Твой ник" value="${esc(store.get("nick") || "")}"></div>
+    <input type="file" id="avFile" accept="image/*" hidden>
+    <p class="start" style="margin:0 0 10px"><small>Нажми на круг, чтобы поставить аватарку.${myAv() ? ' <button class="x" id="avDel">Убрать фото</button>' : ""}</small></p>
+    ${list.length ? "<ol>" + list.map((f, i) => `<li data-i="${i}" style="cursor:pointer"><span class="n">${avOf(f.c) ? `<img class="av" src="${avOf(f.c)}" alt="">` : "👤"}</span><div class="t"><b>${esc(f.n)}</b></div><div class="r"><button class="x" data-rm="${i}" aria-label="Удалить">✕</button></div></li>`).join("") + "</ol>" : '<div class="empty">Друзей пока нет. Добавь первого ниже.</div>'}
     <div class="cgate" style="margin-top:12px"><input id="fName" maxlength="24" placeholder="Имя друга"><input id="fCode" placeholder="Код друга" autocomplete="off">
     <button class="tbtn" id="fAdd" style="margin:0">Добавить друга</button><p id="fErr" class="start" hidden></p></div></div>`;
   $("#cBack").onclick = closeChat;
   $("#cCopy").onclick = () => { try { navigator.clipboard.writeText(fmtCode(myCode)); $("#cCopy").textContent = "✓"; } catch (e) { prompt("Твой код:", fmtCode(myCode)); } };
+  $("#avBtn").onclick = () => $("#avFile").click();
+  $("#avFile").onchange = e => { const f = e.target.files[0]; if (f) makeAvatar(f, d => { store.set("myav", d); renderFriends(); }); };
+  if ($("#avDel")) $("#avDel").onclick = () => { try { localStorage.removeItem("myav"); } catch (e) {} renderFriends(); };
   $("#gNick").oninput = e => store.set("nick", e.target.value.trim());
   const err = t => { const g = $("#fErr"); g.hidden = false; g.textContent = t; };
   $("#fAdd").onclick = () => {
@@ -568,29 +593,38 @@ async function renderConv(){
     <div class="msgs" id="msgs"></div>
     <div class="cbar"><input id="cText" maxlength="500" placeholder="Сообщение" autocomplete="off"><button class="tbtn" id="cSend" style="width:auto;margin:0">➤</button></div></div>`;
   $("#cBack").onclick = () => { stopChat(); chatWith = null; renderFriends(); };
-  const msgs = new Map(); let first = true, timer = 0, last = 0;
+  const msgs = new Map(); let first = true, timer = 0, last = 0, lastProfile = 0;
+  const sendProfile = () => { const a = myAv(); if (!a) return; lastProfile = Date.now();
+    fetch(NTFY + room, {method: "POST", body: JSON.stringify({k: "p", u: cid, a})}).catch(() => {}); };
   const draw = () => {
     const box = $("#msgs"); if (!box) return;
     const near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 80; first = false;
     const rows = [...msgs.values()].sort((a, b) => a.time - b.time).slice(-150);
     box.innerHTML = rows.map(m => {
       const t = new Date(m.time), hm = String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
-      return `<div class="msg ${m.u === cid ? "me" : ""}"><small><b>${esc(m.n || "Аноним")}</b> · ${hm}</small><p>${esc(m.t)}</p></div>`;
+      const av = m.u === cid ? myAv() : avOf(f.c);
+      return `<div class="msg ${m.u === cid ? "me" : ""}"><small>${av ? `<img class="av" src="${av}" alt="">` : ""}<b>${esc(m.n || "Аноним")}</b> · ${hm}</small><p>${esc(m.t)}</p></div>`;
     }).join("") || '<div class="empty">Пока пусто. Напиши первым 👋<br><small>Друг увидит переписку, когда добавит твой код. Сообщения хранятся около 12 часов.</small></div>';
     if (near) box.scrollTop = box.scrollHeight;
   };
   chatES = new EventSource(NTFY + room + "/sse?since=all");
   chatES.onmessage = e => {
     let ev, m; try { ev = JSON.parse(e.data); m = JSON.parse(ev.message); } catch (err) { return; }
-    if (ev.event !== "message" || !m || typeof m.t !== "string") return;
+    if (ev.event !== "message" || !m) return;
+    if (m.k === "p") {   // профиль друга: аватарка
+      if (m.u !== cid && typeof m.a === "string" && m.a.length < 6000 && AV_RE.test(m.a)) { store.set("av:" + f.c, m.a); clearTimeout(timer); timer = setTimeout(draw, 60); }
+      return;
+    }
+    if (typeof m.t !== "string") return;
     msgs.set(ev.id, {u: m.u, n: String(m.n || "").slice(0, 24), t: m.t.slice(0, 500), time: ev.time * 1000});
     clearTimeout(timer); timer = setTimeout(draw, 60);
   };
-  draw();
+  draw(); sendProfile();
   async function send(){
     const text = $("#cText").value.trim(), name = (store.get("nick") || "Аноним").slice(0, 24);
     if (!text || Date.now() - last < 1000) return; last = Date.now();
     $("#cText").value = ""; $("#cText").focus();
+    if (Date.now() - lastProfile > 300000) sendProfile();
     try { const r = await fetch(NTFY + room, {method: "POST", body: JSON.stringify({u: cid, n: name, t: text.slice(0, 500)})}); if (!r.ok) throw 0; }
     catch (err) { $("#cText").value = text; }
   }
