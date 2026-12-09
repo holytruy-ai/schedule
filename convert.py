@@ -10,6 +10,7 @@
 Нужно: pip install python-docx requests ; для .doc ещё LibreOffice (команда soffice).
 """
 import argparse
+import glob
 import datetime as dt
 import hashlib
 import json
@@ -88,27 +89,43 @@ def fix_dates(days):
     return [tuple(d) for d in days]
 
 
-def list_folder(folder_id, pattern):
-    """Файлы публичной папки Drive, чьё имя подходит под pattern: [(id, имя)]."""
+def list_folder(folder_id, pattern, depth=2):
+    """Файлы публичной папки Drive (и её подпапок, на depth уровней), чьё имя подходит
+    под pattern: [(id, имя)]."""
     import html as H
     import requests
     r = requests.get("https://drive.google.com/embeddedfolderview",
                      params={"id": folder_id}, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
     r.raise_for_status()
-    items = re.findall(r'id="entry-([\w-]{15,})"[\s\S]*?class="flip-entry-title">([^<]*)<', r.text)
-    found = [(i, H.unescape(t).strip()) for i, t in items]
-    print("В папке найдено:", found)
-    return [(i, t) for i, t in found if re.search(pattern, t)]
+    files, subs = [], []
+    for block in re.split(r'(?=id="entry-)', r.text)[1:]:
+        m = re.match(r'id="entry-([\w-]{15,})"', block)
+        t = re.search(r'class="flip-entry-title">([^<]*)<', block)
+        if not (m and t):
+            continue
+        item = (m.group(1), H.unescape(t.group(1)).strip())
+        (subs if "/drive/folders/" in block else files).append(item)
+    print(f"В папке {folder_id} найдено:", files, "| подпапки:", [t for _, t in subs])
+    res = [(i, t) for i, t in files if re.search(pattern, t)]
+    if depth > 0:
+        for sid, _ in subs:
+            try:
+                res += list_folder(sid, pattern, depth - 1)
+            except Exception as e:  # noqa
+                print("  подпапка недоступна:", sid, e)
+    return res
 
 
-def collect_all(cands, workdir, keep_days=14):
+def collect_all(cands, workdir, local=(), keep_days=14):
     """Читает ВСЕ подходящие файлы и склеивает дни. Если дата есть в нескольких
     файлах, берётся версия из самого свежего файла. Дни старше keep_days от
     последней даты отбрасываются."""
     files = []
-    for fid, title in cands:
+    sources = [(t, f, None) for f, t in cands] + [(os.path.basename(pth), None, pth) for pth in local]
+    for title, fid, path in sources:
         try:
-            path = download_id(fid, os.path.join(workdir, fid))
+            if path is None:
+                path = download_id(fid, os.path.join(workdir, fid))
             data = parse(to_docx(path))
             bad = {d["date"] for days in data.values() for d in days if school_day(d["date"]) is None}
             if bad:
@@ -310,18 +327,37 @@ def main():
     workdir = tempfile.mkdtemp()
     src, data, digest = a.file, None, None
 
+    cands = []
     if a.folder:
         try:
             # файлы с 8–9 и с 5–7 классами лежат в одной папке — читаем оба
             pattern = a.name + "|5-7" if a.name == "8-9" else a.name
-            res = collect_all(list_folder(a.folder, pattern), workdir)
-            if res:
-                data, digest = res
-                print("Склеил файлы из папки")
-            else:
-                print("В папке нет подходящего файла, пробую запасную ссылку")
+            cands = list_folder(a.folder, pattern)
         except Exception as e:  # noqa
             print("Папка недоступна:", e)
+    # файлы .doc/.docx, лежащие в самом репозитории (в корне или в подпапке, например 8-9.docx и 5-7кл.docx),
+    # читаются вместе с папкой Drive; повторы одного файла отбрасываются
+    found = glob.glob("*.doc") + glob.glob("*.docx") + glob.glob("*/*.doc") + glob.glob("*/*.docx")
+    if a.file:
+        found.append(a.file)
+    local, seen = [], set()
+    for f in sorted(found):
+        k = os.path.abspath(f)
+        if k not in seen and os.path.exists(f) and not os.path.basename(f).startswith("~$"):
+            seen.add(k); local.append(f)
+    if local:
+        print("Файлы из репозитория:", local)
+    if not cands and a.url:  # папка не ответила — основной файл берём по запасной ссылке
+        try:
+            local.append(download(a.url, os.path.join(workdir, "source")))
+        except Exception as e:  # noqa
+            print("Запасная ссылка недоступна:", e)
+    res = collect_all(cands, workdir, local) if (cands or local) else None
+    if res:
+        data, digest = res
+        print("Склеил файлы")
+    else:
+        print("Подходящих файлов нет")
 
     if data is None:
         if a.url:
