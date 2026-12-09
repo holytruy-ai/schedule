@@ -514,14 +514,23 @@ function offsetFor(d, sl){
   return off;
 }
 // Учитель: всегда показываем только алгебру, геометрию и вер. и стат. в кабинете 205
-const T_ROOM = "205", T_SUBJ = /алгеб|геом|вер|стат/i;
+// 8–9 и 7Б: алгебра/геометрия/вер.и стат. только в 205; 7А: физика; 6А, 6Г: математика (в любом кабинете)
+const LAT = {A:"А",B:"В",C:"С",E:"Е",H:"Н",K:"К",M:"М",O:"О",P:"Р",T:"Т",X:"Х"};
+const normCls = c => c.toUpperCase().replace(/[ABCEHKMOPTX]/g, ch => LAT[ch]);
+function teacherMatch(cname, l){
+  const c = normCls(cname), subj = l.subject, room = l.room || "";
+  if (/^[89]/.test(c) || c === "7Б") return /алгеб|геом|вер|стат/i.test(subj) && room.includes("205");
+  if (c === "7А") return /физик/i.test(subj);
+  if (c === "6А" || c === "6Г") return /(^|\s)мат/i.test(subj);
+  return false;
+}
 function teacherRows(date){
   const rows = [];
   for (const [cname, days] of Object.entries(data.classes)) {
     const d = days.find(x => x.date === date); if (!d) continue;
     const sl = BELLS[d.weekday] || [], off = offsetFor(d, sl);
     d.lessons.forEach(l => {
-      if (!T_SUBJ.test(l.subject) || !(l.room || "").includes(T_ROOM)) return;
+      if (!teacherMatch(cname, l)) return;
       const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
       rows.push({cname, l, b, bell: b ? off + l.i : l.i});
     });
@@ -531,7 +540,7 @@ function teacherRows(date){
 function fillTeacher(){
   const isT = sameDay(toDate(tDay), today0()), nowM = new Date().getHours() * 60 + new Date().getMinutes();
   const rows = teacherRows(tDay);
-  const h = !rows.length ? '<div class="empty">В этот день в 205 кабинете нет алгебры, геометрии и вер. и стат.</div>'
+  const h = !rows.length ? '<div class="empty">В этот день твоих уроков в таблице нет.</div>'
     : `<ol>` + rows.map(r => {
         const now = isT && r.b && nowM >= mins(r.b[0]) && nowM < mins(r.b[1]);
         return `<li class="${now ? "now" : ""}"><span class="n">${r.bell}</span>
@@ -545,7 +554,7 @@ function renderTeacher(){
   const dates = [...new Map(Object.values(data.classes).flat().map(d => [d.date, d.weekday]))].sort((a, b) => toDate(a[0]) - toDate(b[0]));
   if (!dates.some(x => x[0] === tDay)) { const t = today0(), f = dates.find(x => toDate(x[0]) >= t) || dates[dates.length - 1]; tDay = f && f[0]; }
   $("#app").innerHTML = `<button class="tback" id="tBack">← К выбору класса</button>
-    <p class="start">Кабинет <b>${T_ROOM}</b> · алгебра, геометрия, вер. и стат.</p>
+    <p class="start">Твои уроки: <b>7Б, 8–9</b> (205), <b>7А</b> физика, <b>6А 6Г</b> математика</p>
     <div class="tabs">${dates.map(([dt, wd]) => `<button class="dchip" data-d="${esc(dt)}" aria-selected="${dt === tDay}"><b>${short[wd] || esc(wd)}</b><span>${esc(dt)}</span></button>`).join("")}</div>
     <div id="tres"></div>`;
   $("#tBack").onclick = () => { teach = false; picking = true; render(); };
@@ -559,7 +568,7 @@ function renderPick(names){
   $("#clsBtn").textContent = cls || "?";
   $("#app").innerHTML = `<h2>Выбери свой класс</h2><div class="pick">` +
     names.map((n, i) => `<button style="--i:${i}" data-c="${esc(n)}" aria-pressed="${n===cls}">${esc(n)}</button>`).join("") + `</div>`;
-  $("#app").insertAdjacentHTML("beforeend", '<button class="tbtn" id="tBtn">👩‍🏫 Для учителя: кабинет 205</button>');
+  $("#app").insertAdjacentHTML("beforeend", '<button class="tbtn" id="tBtn">👩‍🏫 Для учителя</button>');
   $("#tBtn").onclick = () => { teach = true; picking = false; render(); };
   document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
     cls = b.dataset.c; store.set("cls", cls); picking = false; dayIdx = null; animateNext = true; render();
