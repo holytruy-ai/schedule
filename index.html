@@ -565,6 +565,7 @@ function renderTeacher(){
 }
 
 function renderPick(names){
+  names = names.filter(n => !/^[567]/.test(normCls(n))); // 5–7 классы видны только в режиме учителя
   $("#clsBtn").textContent = cls || "?";
   $("#app").innerHTML = `<h2>Выбери свой класс</h2><div class="pick">` +
     names.map((n, i) => `<button style="--i:${i}" data-c="${esc(n)}" aria-pressed="${n===cls}">${esc(n)}</button>`).join("") + `</div>`;

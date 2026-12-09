@@ -64,6 +64,30 @@ def school_day(date):
         return None  # опечатка в таблице, например «00.12»
 
 
+def fix_dates(days):
+    """Чинит опечатки в датах вроде «00.12» по соседним дням и дням недели."""
+    idx = {name: i for i, (_, name) in enumerate(WEEKDAYS)}
+
+    def shift(date, n):
+        dd, mm = map(int, date.split("."))
+        x = dt.date(2003 if mm >= 7 else 2004, mm, dd) + dt.timedelta(days=n)
+        return f"{x.day:02d}.{x.month:02d}"
+
+    days = [list(d) for d in days]
+    for k, (date, wd, _) in enumerate(days):
+        if school_day(date) is not None or wd not in idx:
+            continue
+        if k > 0 and days[k-1][1] in idx and school_day(days[k-1][0]) is not None:
+            n = (idx[wd] - idx[days[k-1][1]]) % 7 or 7
+            days[k][0] = shift(days[k-1][0], n)
+        elif k + 1 < len(days) and days[k+1][1] in idx and school_day(days[k+1][0]) is not None:
+            n = (idx[days[k+1][1]] - idx[wd]) % 7 or 7
+            days[k][0] = shift(days[k+1][0], -n)
+        if days[k][0] != date:
+            print(f"  исправил дату {date} -> {days[k][0]} ({wd})")
+    return [tuple(d) for d in days]
+
+
 def list_folder(folder_id, pattern):
     """Файлы публичной папки Drive, чьё имя подходит под pattern: [(id, имя)]."""
     import html as H
@@ -249,6 +273,7 @@ def parse_table(table):
             days.append((date, weekday_name(cells[0].text), []))
         days[-1][2].append(cells)
 
+    days = fix_dates(days)
     out = {c: [] for c in classes.values()}
     for date, wd, group in days:
         for col, cname in classes.items():
@@ -287,7 +312,9 @@ def main():
 
     if a.folder:
         try:
-            res = collect_all(list_folder(a.folder, a.name), workdir)
+            # файлы с 8–9 и с 5–7 классами лежат в одной папке — читаем оба
+            pattern = a.name + "|5-7" if a.name == "8-9" else a.name
+            res = collect_all(list_folder(a.folder, pattern), workdir)
             if res:
                 data, digest = res
                 print("Склеил файлы из папки")
