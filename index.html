@@ -47,12 +47,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .icon{background:var(--card);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;font-size:20px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;
+.tab,.dchip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;
   padding:8px 14px;text-align:left;min-width:92px}
-.tab b{display:block;font-size:15px}
-.tab span{font-size:13px;color:var(--mute)}
-.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.tab[aria-selected="true"] span{color:inherit;opacity:.85}
+.tab b,.dchip b{display:block;font-size:15px}
+.tab span,.dchip span{font-size:13px;color:var(--mute)}
+.tab[aria-selected="true"],.dchip[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tab[aria-selected="true"] span,.dchip[aria-selected="true"] span{color:inherit;opacity:.85}
 .start{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:var(--card);
   border:1px solid var(--line);font-size:15px}
 .start b{font-size:18px}
@@ -152,8 +152,12 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 @media (hover:hover){.tab:hover,.pick button:hover,.icon:hover{transform:translateY(-2px)}}
 @media (orientation:landscape) and (max-height:500px){main{padding-top:8px}header{margin-bottom:8px}}
 
-li.meal{background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:.92em}
-li.meal .n{font-size:20px}
+li.meal{display:block;padding:4px 14px 4px 18px;font-size:12.5px;color:var(--mute);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dchip{font:inherit;color:inherit;cursor:pointer}
+.tsearch{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;margin-bottom:10px}
+.tbtn,.tback{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tbtn{width:100%;margin-top:14px}.tback{margin-bottom:10px}
+.t small b{display:inline;font-size:inherit;color:var(--accent)}
 li[data-k]{cursor:pointer}
 .nt{display:block;margin-top:2px;color:var(--accent)}
 
@@ -371,6 +375,7 @@ applyBg();
 applyUI(true);
 
 // ---------- Расписание ----------
+let teach = false, tDay = null, tQuery = store.get("tq") || "";
 let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
 
 async function load(){
@@ -399,6 +404,7 @@ function render(){
   const names = Object.keys(data.classes);
   const g = new Date(data.generated_at);
   $("#upd").textContent = "Обновлено " + g.toLocaleString("ru-RU", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+  if (teach) { renderTeacher(); return; }
   if (!cls || !data.classes[cls] || picking) { renderPick(names); return; }
   $("#clsBtn").textContent = cls;
   const days = data.classes[cls];
@@ -468,7 +474,7 @@ function renderDay(){
       if (isNine && b && (bell === 3 || bell === 6) && k < d.lessons.length - 1) {
         const nx = sl[bell], tt = nx ? `${b[1]}–${nx[0]}` : `после ${b[1]}`;
         if (nx) meals.push({s: mins(b[1]), e: mins(nx[0])});
-        row += `<li class="meal"><span class="n">🍽</span><div class="t"><b>После этого урока можно идти есть</b><small>перемена ${tt}</small></div></li>`;
+        row += `<li class="meal">🍽 Можно идти есть · ${tt}</li>`;
       }
       return row;
     }).join("") + "</ol>";
@@ -497,10 +503,68 @@ $("#app").addEventListener("click", e => {
   renderDay();
 });
 
+// ---------- Для учителя: поиск по предмету / кабинету / классу ----------
+function offsetFor(d, sl){
+  let off = 0; const st = d.start;
+  if (st && sl.length) {
+    let o = sl.findIndex(b => b[0] === st);
+    if (o < 0) { let best = 1e9; sl.forEach((b, j) => { const df = Math.abs(mins(b[0]) - mins(st)); if (df < best) { best = df; o = j; } }); if (best > 15) o = -1; }
+    if (o > 0) off = o;
+  }
+  return off;
+}
+function teacherRows(date, q){
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean), rows = [];
+  for (const [cname, days] of Object.entries(data.classes)) {
+    const d = days.find(x => x.date === date); if (!d) continue;
+    const sl = BELLS[d.weekday] || [], off = offsetFor(d, sl);
+    d.lessons.forEach(l => {
+      const hay = (l.subject + " " + (l.room || "") + " " + (l.note || "") + " " + cname).toLowerCase();
+      if (!toks.every(t => hay.includes(t))) return;
+      const b = (l.subject.startsWith("Внеур") && d.weekday !== "Четверг") ? null : sl[off + l.i - 1];
+      rows.push({cname, l, b, bell: b ? off + l.i : l.i});
+    });
+  }
+  return rows.sort((a, b) => (a.b ? mins(a.b[0]) : 9999) - (b.b ? mins(b.b[0]) : 9999) || a.cname.localeCompare(b.cname, "ru"));
+}
+function fillTeacher(){
+  const q = tQuery.trim(), isT = sameDay(toDate(tDay), today0()), nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  let h;
+  if (!q) h = '<div class="empty">Введи предмет, кабинет или класс, например «алгебра 205». Покажу, у кого и когда проходят уроки.</div>';
+  else {
+    const rows = teacherRows(tDay, q);
+    h = !rows.length ? '<div class="empty">В этот день ничего не найдено.</div>'
+      : `<p class="start">Найдено: <b>${rows.length}</b></p><ol>` + rows.map(r => {
+        const now = isT && r.b && nowM >= mins(r.b[0]) && nowM < mins(r.b[1]);
+        return `<li class="${now ? "now" : ""}"><span class="n">${r.bell}</span>
+          <div class="t"><b>${esc(r.l.subject)}</b><small><b>${esc(r.cname)}</b> · ${r.bell}-й урок</small></div>
+          <div class="r">${r.l.room ? `<strong>${esc(r.l.room)}</strong>` : ""}${r.b ? `<time>${r.b[0]}–${r.b[1]}</time>` : ""}</div></li>`;
+      }).join("") + "</ol>";
+  }
+  $("#tres").innerHTML = h;
+}
+function renderTeacher(){
+  $("#clsBtn").textContent = "👩‍🏫";
+  const dates = [...new Map(Object.values(data.classes).flat().map(d => [d.date, d.weekday]))].sort((a, b) => toDate(a[0]) - toDate(b[0]));
+  if (!dates.some(x => x[0] === tDay)) { const t = today0(), f = dates.find(x => toDate(x[0]) >= t) || dates[dates.length - 1]; tDay = f && f[0]; }
+  $("#app").innerHTML = `<button class="tback" id="tBack">← К выбору класса</button>
+    <input class="tsearch" id="tq" type="search" placeholder="Предмет или кабинет: алгебра 205" value="${esc(tQuery)}" autocomplete="off">
+    <div class="tabs">${dates.map(([dt, wd]) => `<button class="dchip" data-d="${esc(dt)}" aria-selected="${dt === tDay}"><b>${short[wd] || esc(wd)}</b><span>${esc(dt)}</span></button>`).join("")}</div>
+    <div id="tres"></div>`;
+  $("#tBack").onclick = () => { teach = false; picking = true; render(); };
+  $("#tq").oninput = e => { tQuery = e.target.value; store.set("tq", tQuery); fillTeacher(); };
+  document.querySelectorAll(".dchip").forEach(c => c.onclick = () => {
+    tDay = c.dataset.d; document.querySelectorAll(".dchip").forEach(x => x.setAttribute("aria-selected", x === c ? "true" : "false")); fillTeacher();
+  });
+  fillTeacher();
+}
+
 function renderPick(names){
   $("#clsBtn").textContent = cls || "?";
   $("#app").innerHTML = `<h2>Выбери свой класс</h2><div class="pick">` +
     names.map((n, i) => `<button style="--i:${i}" data-c="${esc(n)}" aria-pressed="${n===cls}">${esc(n)}</button>`).join("") + `</div>`;
+  $("#app").insertAdjacentHTML("beforeend", '<button class="tbtn" id="tBtn">👩‍🏫 Для учителя: поиск по предмету и кабинету</button>');
+  $("#tBtn").onclick = () => { teach = true; picking = false; render(); };
   document.querySelectorAll(".pick button").forEach(b => b.onclick = () => {
     cls = b.dataset.c; store.set("cls", cls); picking = false; dayIdx = null; animateNext = true; render();
   });
@@ -522,7 +586,7 @@ document.addEventListener("keydown", e => {
 // живой отсчёт до звонка
 setInterval(() => { if (data && cls && !picking && dayIdx !== null && $("#day") && !document.hidden) renderDay(); }, 30000);
 
-$("#clsBtn").onclick = () => { picking = !picking; animateNext = true; render(); };
+$("#clsBtn").onclick = () => { if (teach) { teach = false; picking = true; } else picking = !picking; animateNext = true; render(); };
 $("#refBtn").onclick = async () => {
   const b = $("#refBtn"); b.disabled = true; b.classList.add("spin"); animateNext = true;
   await load();
