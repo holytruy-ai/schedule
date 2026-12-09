@@ -35,10 +35,19 @@ html.glass:not(.hasimg) #bg{background:
     radial-gradient(60vmax 60vmax at 0% 100%,color-mix(in srgb,var(--accent) 35%,#ff9ecb),transparent 60%),
     var(--bg)}
 html.glass .start,html.glass ol,html.glass .empty,html.glass .panel{box-shadow:0 4px 16px rgba(0,0,0,.08)}
-html.bf.real .start,html.bf.real ol,html.bf.real .empty,html.bf.real .panel{
-  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
-}
-main{max-width:560px;margin:0 auto;padding:14px 14px 40px;zoom:var(--scale)}
+/* Настоящее стекло без лагов: размытие стоит на ОДНОЙ неподвижной панели (#app), а скроллится только её содержимое.
+   Фон за панелью не меняется при скролле, поэтому браузеру не нужно пересчитывать размытие каждый кадр. */
+html.bf.real .panel{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html.bf.real #app{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
+  background:color-mix(in srgb,var(--card-base) calc(var(--op) * .35%),transparent);
+  border:1px solid var(--line);border-radius:22px;padding:12px 12px 28px;box-shadow:0 6px 24px rgba(0,0,0,.1)}
+html.bf.real .start,html.bf.real ol,html.bf.real .empty{background:color-mix(in srgb,var(--card-base) calc(var(--op) * .5%),transparent);box-shadow:none}
+html,body{overflow:hidden}
+main{max-width:560px;margin:0 auto;padding:14px 14px 0;zoom:var(--scale);display:flex;flex-direction:column;
+  height:calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / var(--scale))}
+header,.panel,footer{flex:none}
+#app{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:28px;-webkit-overflow-scrolling:touch}
+footer{margin-top:6px;padding-bottom:8px}
 header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 header h1{font-size:15px;font-weight:600;margin:0;flex:1;color:var(--mute)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -105,21 +114,29 @@ button:active{transform:scale(.95)}
     margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),border-color .3s,visibility 0s .45s;
 }
 .panel.open{
-  max-height:1100px;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
+  max-height:min(1100px,55dvh);overflow-y:auto;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
   border-color:var(--line);transform:none;
   transition-delay:0s,0s,0s,0s,0s,0s,0s;
 }
 
-@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+:root{--ease:cubic-bezier(.2,.8,.2,1);--dur:.5s;--stag:50ms;--rise-from:translateY(16px)}
+html[data-anim="spring"]{--ease:cubic-bezier(.34,1.56,.64,1);--dur:.65s;--stag:45ms;--rise-from:translateY(26px) scale(.92)}
+html[data-anim="slide"]{--ease:cubic-bezier(.22,1,.36,1);--dur:.45s;--stag:35ms;--rise-from:translateX(var(--dx,34px))}
+html[data-anim="wave"]{--ease:cubic-bezier(.45,0,.2,1);--dur:.8s;--stag:95ms;--rise-from:translateY(34px) scale(.97)}
+html[data-anim="off"] *,html[data-anim="off"] *::before,html[data-anim="off"] *::after{animation:none!important;transition-duration:.01ms!important}
+@keyframes rise{from{opacity:0;transform:var(--rise-from)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 
 header{animation:fade .5s backwards}
-.anim .start,.anim .empty{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards}
+.anim .start,.anim .empty{animation:rise calc(var(--dur) * .9) var(--ease) backwards}
 .anim ol{animation:fade .3s backwards}
-.anim li{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 50ms + 60ms)}
+.anim li{animation:rise var(--dur) var(--ease) backwards;animation-delay:calc(var(--i,0) * var(--stag) + 60ms)}
+#chatBox{animation:rise var(--dur) var(--ease) backwards}
+li[data-k]:active{transform:scale(.985)}
+.panel select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit}
 .pick button{animation:pop .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i,0) * 35ms)}
 li.now .n{animation:beat 2.4s ease-in-out 3}
 .icon.spin{animation:spin .8s linear infinite}
@@ -138,13 +155,13 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 
 /* ---------- Адаптив ---------- */
 @media (max-width:360px){
-  main{padding:10px 10px 32px}
+  main{padding:10px 10px 0}
   li{grid-template-columns:34px 1fr auto;gap:8px;padding-right:10px}
   .n{font-size:18px}.t b{font-size:15px}.r strong{font-size:16px}
   .chip{font-size:17px;padding:6px 12px}.icon{width:40px;height:40px}
 }
 @media (min-width:768px){
-  main{max-width:760px;padding:28px 24px 60px}
+  main{max-width:760px;padding:28px 24px 0}
   body{font-size:17px}
   .panel.open{grid-template-columns:1fr 1fr}
   .panel .row{grid-column:1 / -1}
@@ -203,6 +220,7 @@ li[data-k]{cursor:pointer}
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
     <label>Лёгкий режим (без настоящего стекла) <input type="checkbox" id="sReal"></label>
+    <label>Анимации <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="off">Выкл</option></select></label>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
       <button class="main" id="sGlass">Жидкое стекло</button>
@@ -231,7 +249,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fake:false, fit:"contain"};
+const UI_DEF = {accent:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fake:false, fit:"contain", anim:"smooth"};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -252,6 +270,7 @@ function applyUI(syncControls){
   s.setProperty("--bgblur", bgBlur() + "px");
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
+  r.dataset.anim = ui.anim;
   r.classList.toggle("bf", ui.blur > 0);
   r.classList.toggle("real", !ui.fake);
   s.setProperty("--fit", ui.fit);
@@ -267,7 +286,7 @@ function applyUI(syncControls){
   $("#oSc").textContent = ui.scale + "%";
   if (syncControls) {
     $("#sAcc").value = /^#[0-9a-f]{6}$/i.test(acc) ? acc : "#1d4e43";
-    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sReal").checked = !!ui.fake;
+    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sReal").checked = !!ui.fake;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -284,6 +303,7 @@ $("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); 
 $("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); applyBg(); };
 $("#sFitContain").onclick = () => { ui.fit = "contain"; saveUI(); applyUI(false); };
 $("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
+$("#sAnim").onchange = e => { ui.anim = e.target.value; saveUI(); applyUI(false); if ($("#day")) { animateNext = true; renderDay(); } };
 $("#sReal").onchange = e => { ui.fake = e.target.checked; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
@@ -352,10 +372,10 @@ const flake = (() => { const c = document.createElement("canvas"); c.width = c.h
       if (avg > 26 && !ui.fake && ui.blur > 6) { ui.blur = Math.max(6, ui.blur - 4); saveUI(); applyUI(false); } }
     requestAnimationFrame(tick); };
   addEventListener("scroll", () => { if (!on) { on = true; last = 0; ds = []; requestAnimationFrame(tick); }
-    clearTimeout(to); to = setTimeout(() => on = false, 200); }, {passive: true});
+    clearTimeout(to); to = setTimeout(() => on = false, 200); }, {passive: true, capture: true});
 })();
 let odd = false, scrolling = 0;
-addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => scrolling = 0, 150); }, {passive: true});
+addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => scrolling = 0, 150); }, {passive: true, capture: true});
 function snowLoop(){
   if (!snowOn) { sx.clearRect(0, 0, snowC.width, snowC.height); return; }
   requestAnimationFrame(snowLoop);
@@ -434,6 +454,7 @@ function render(){
     `<button class="tab" role="tab" aria-selected="${i===dayIdx}" data-i="${i}"><b>${short[d.weekday]||esc(d.weekday)}</b><span>${esc(d.date)}</span></button>`).join("");
   $("#app").innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div id="day"></div>`;
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.documentElement.style.setProperty("--dx", (+t.dataset.i >= dayIdx ? 34 : -34) + "px");
     dayIdx = +t.dataset.i;
     document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t ? "true" : "false"));
     t.scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
