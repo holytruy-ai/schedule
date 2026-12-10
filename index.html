@@ -28,7 +28,7 @@
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:transparent;color:var(--ink);
-  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  font:16px/1.4 var(--font,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif)}
 html.glass{--line:rgba(255,255,255,.28)}
 html.glass:not(.hasimg) #bg{background:
     radial-gradient(60vmax 60vmax at 10% 0%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 60%),
@@ -116,15 +116,19 @@ button:active{transform:scale(.95)}
     margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),border-color .3s,visibility 0s .45s;
 }
 .panel.open{
-  max-height:min(1100px,55dvh);overflow-y:auto;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
+  max-height:min(1400px,62dvh);overflow-y:auto;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
   border-color:var(--line);transform:none;
   transition-delay:0s,0s,0s,0s,0s,0s,0s;
 }
 
-:root{--ease:cubic-bezier(.2,.8,.2,1);--dur:.5s;--stag:50ms;--rise-from:translateY(16px)}
-html[data-anim="spring"]{--ease:cubic-bezier(.34,1.56,.64,1);--dur:.65s;--stag:45ms;--rise-from:translateY(26px) scale(.92)}
-html[data-anim="slide"]{--ease:cubic-bezier(.22,1,.36,1);--dur:.45s;--stag:35ms;--rise-from:translateX(var(--dx,34px))}
-html[data-anim="wave"]{--ease:cubic-bezier(.45,0,.2,1);--dur:.8s;--stag:95ms;--rise-from:translateY(34px) scale(.97)}
+:root{--ease:cubic-bezier(.2,.8,.2,1);--d:.5s;--sg:50ms;--dur:calc(var(--d) * var(--k,1));--stag:calc(var(--sg) * var(--k,1));--rise-from:translateY(16px)}
+html[data-anim="spring"]{--ease:cubic-bezier(.34,1.56,.64,1);--d:.65s;--sg:45ms;--rise-from:translateY(26px) scale(.92)}
+html[data-anim="slide"]{--ease:cubic-bezier(.22,1,.36,1);--d:.45s;--sg:35ms;--rise-from:translateX(var(--dx,34px))}
+html[data-anim="wave"]{--ease:cubic-bezier(.45,0,.2,1);--d:.8s;--sg:95ms;--rise-from:translateY(34px) scale(.97)}
+html[data-anim="zoom"]{--ease:cubic-bezier(.2,.9,.3,1.15);--d:.5s;--sg:40ms;--rise-from:scale(.82)}
+html[data-anim="drop"]{--ease:cubic-bezier(.3,1.4,.5,1);--d:.6s;--sg:55ms;--rise-from:translateY(-28px)}
+html[data-anim="flip"]{--ease:cubic-bezier(.2,.8,.2,1);--d:.6s;--sg:60ms;--rise-from:perspective(600px) rotateX(-55deg) translateY(10px)}
+html[data-anim="flip"] li{transform-origin:50% 0}
 html[data-anim="off"] *,html[data-anim="off"] *::before,html[data-anim="off"] *::after{animation:none!important;transition-duration:.01ms!important}
 @keyframes rise{from{opacity:0;transform:var(--rise-from)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -247,6 +251,35 @@ li[data-k]{cursor:pointer}
 .cpsw button{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);padding:0}
 
 
+/* ---------- Оформление: вкладки, карточки, плотность, скругление ---------- */
+.ph{grid-column:1/-1;margin:2px 0 -4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.pre{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.pre button{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:inline-flex;gap:7px;align-items:center}
+.pre i{width:12px;height:12px;border-radius:50%;flex:none}
+html.rk ol,html.rk .panel,html.rk .empty,html.rk .pick button{border-radius:calc(16px * var(--rk))}
+html.rk .start,html.rk .tbtn,html.rk .tback,html.rk .tsearch,html.rk .tab,html.rk .dchip{border-radius:calc(14px * var(--rk))}
+html.rk .icon{border-radius:calc(12px * var(--rk))}
+html.rk.bf #app{border-radius:calc(22px * var(--rk))}
+.tab,.dchip{transition:background-color .25s,color .25s,border-color .25s,transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+html[data-tabs="pills"] .tab,html[data-tabs="pills"] .dchip{border-radius:999px;min-width:0;padding:8px 18px;display:flex;gap:7px;align-items:baseline}
+html[data-tabs="pills"] .tab b,html[data-tabs="pills"] .dchip b{display:inline}
+html[data-tabs="line"] .tabs{gap:4px;border-bottom:1px solid var(--line);padding-bottom:0}
+html[data-tabs="line"] .tab,html[data-tabs="line"] .dchip,html[data-tabs="line"] .tab[aria-selected="true"],html[data-tabs="line"] .dchip[aria-selected="true"]{
+  background:none;border:0;border-radius:0;box-shadow:inset 0 -3px 0 transparent;min-width:72px;text-align:center;padding:8px 12px 10px}
+html[data-tabs="line"] .tab[aria-selected="true"],html[data-tabs="line"] .dchip[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--accent);color:var(--accent)}
+html[data-tabs="line"] .tab[aria-selected="true"] span,html[data-tabs="line"] .dchip[aria-selected="true"] span{color:var(--mute);opacity:1}
+html[data-tabs="segment"] .tabs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;gap:2px}
+html[data-tabs="segment"] .tab,html[data-tabs="segment"] .dchip{flex:1 0 auto;min-width:64px;text-align:center;background:none;border:0;border-radius:12px;padding:7px 10px}
+html[data-tabs="segment"] .tab[aria-selected="true"],html[data-tabs="segment"] .dchip[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+html[data-cards="split"] ol,html[data-cards="split"].bf ol{background:none;border:0;border-radius:0;overflow:visible;display:grid;gap:8px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-cards="split"] li{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c,var(--line));border-radius:calc(16px * var(--rk,1))}
+html[data-cards="split"].bf li{background:color-mix(in srgb,var(--card-base) calc(var(--op) * .5%),transparent)}
+html[data-cards="split"] li.now{background:var(--now)}
+html[data-cards="split"] li.meal{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:12px;border-left-width:1px}
+html[data-dens="compact"] li:not(.meal){padding-top:7px;padding-bottom:7px}
+html[data-dens="compact"] .t b{font-size:16px}
+html[data-dens="roomy"] li:not(.meal){padding-top:17px;padding-bottom:17px}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
     animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -264,20 +297,33 @@ li[data-k]{cursor:pointer}
     <button class="icon" id="refBtn" aria-label="Обновить">⟳</button>
   </header>
   <section class="panel" id="panel">
+    <h3 class="ph">Готовые темы</h3>
+    <div class="pre" id="pre"></div>
+    <h3 class="ph">Цвета</h3>
     <label>Цвет интерфейса <button type="button" class="sw" id="sAcc" data-k="accent" aria-label="Цвет интерфейса"></button></label>
     <label>Серый текст (время, подписи) <button type="button" class="sw" id="sMute" data-k="mute" aria-label="Цвет серого текста"></button></label>
     <label>Цвет основного текста <button type="button" class="sw" id="sInk" data-k="ink" aria-label="Цвет основного текста"></button></label>
-    <label>Прозрачность <output id="oOp"></output><input type="range" id="sOp" min="15" max="100"></label>
-    <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
-    <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
+    <h3 class="ph">Шрифт и форма</h3>
+    <label>Шрифт <select id="sFont"></select></label>
+    <label>Вкладки <select id="sTabs"><option value="cards">Карточки</option><option value="pills">Таблетки</option><option value="segment">Сегменты</option><option value="line">Подчёркивание</option></select></label>
+    <label>Уроки <select id="sCards"><option value="list">Единый список</option><option value="split">Отдельные карточки</option></select></label>
+    <label>Плотность <select id="sDens"><option value="compact">Компактная</option><option value="normal">Обычная</option><option value="roomy">Просторная</option></select></label>
+    <label>Скругление <output id="oRad"></output><input type="range" id="sRad" min="0" max="200"></label>
+    <label>Размер интерфейса <output id="oSc"></o><input type="range" id="sSc" min="80" max="150"></label>
+    <h3 class="ph">Анимации</h3>
+    <label>Стиль <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="zoom">Зум</option><option value="drop">Падение</option><option value="flip">Переворот</option><option value="off">Выкл</option></select></label>
+    <label>Скорость <output id="oSpd"></output><input type="range" id="sSpd" min="50" max="200"></label>
+    <h3 class="ph">Стекло и фон</h3>
+    <label>Прозрачность <output id="oOp"></o><input type="range" id="sOp" min="15" max="100"></label>
+    <label>Размытие (стекло) <output id="oBl"></o><input type="range" id="sBl" min="0" max="40"></label>
+    <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
+    <small id="ffHint" hidden style="color:var(--mute)">В Firefox настоящее стекло работает медленно, лучше «Запечённое».</small>
     <div class="row"><button id="sFitContain">Вместить целиком</button><button id="sFitCover">Заполнить экран</button></div>
     <div class="row"><button id="sBgPick">🖼 Фон: фото, GIF, видео</button><button id="sBgDel">Убрать фон</button></div>
     <input type="file" id="sBgFile" accept="image/*,video/*" hidden>
-    <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
-    <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
-    <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
-    <small id="ffHint" hidden style="color:var(--mute)">В Firefox настоящее стекло работает медленно, лучше «Запечённое».</small>
-    <label>Анимации <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="off">Выкл</option></select></label>
+    <label>Затемнение фона <output id="oDim"></o><input type="range" id="sDim" min="0" max="80"></label>
+    <label>Размытие фона <output id="oBb"></o><input type="range" id="sBb" min="0" max="30"></label>
+    <h3 class="ph">Прочее</h3>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
       <button class="main" id="sGlass">Жидкое стекло</button>
@@ -317,7 +363,29 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, mute:null, ink:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fit:"contain", anim:"smooth", mode:"baked"};
+const UI_DEF = {font:"sys", tabs:"cards", cards:"list", dens:"normal", rad:100, speed:100, accent:null, mute:null, ink:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fit:"contain", anim:"smooth", mode:"baked"};
+
+const FONTS = {
+  sys:{n:"Системный", st:'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'},
+  nunito:{n:"Nunito — округлый", g:"Nunito:wght@400;600;700;800", st:'"Nunito",system-ui,sans-serif'},
+  manrope:{n:"Manrope — строгий", g:"Manrope:wght@400;600;700;800", st:'"Manrope",system-ui,sans-serif'},
+  montserrat:{n:"Montserrat — геометрия", g:"Montserrat:wght@400;600;700;800", st:'"Montserrat",system-ui,sans-serif'},
+  comfortaa:{n:"Comfortaa — мягкий", g:"Comfortaa:wght@400;600;700", st:'"Comfortaa",system-ui,sans-serif'},
+  unbounded:{n:"Unbounded — широкий", g:"Unbounded:wght@400;600;700", st:'"Unbounded",system-ui,sans-serif'},
+  playfair:{n:"Playfair — с засечками", g:"Playfair+Display:wght@400;600;700;800", st:'"Playfair Display",Georgia,serif'},
+  serif:{n:"Георгия (системный)", st:'Georgia,"Times New Roman",serif'},
+  mono:{n:"JetBrains Mono — код", g:"JetBrains+Mono:wght@400;600;700;800", st:'"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace'}
+};
+const loadFont = id => { const f = FONTS[id]; if (!f || !f.g || document.getElementById("gf-" + id)) return;
+  const l = document.createElement("link"); l.id = "gf-" + id; l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${f.g}&display=swap`; document.head.appendChild(l); };
+const PRESETS = [
+  {n:"Классика", c:"#1d4e43", v:{accent:null, op:100, blur:0, font:"sys", tabs:"cards", cards:"list", dens:"normal", rad:100, anim:"smooth"}},
+  {n:"Океан", c:"#2a7de1", v:{accent:"#2a7de1", op:50, blur:18, font:"nunito", tabs:"segment", cards:"split", anim:"spring"}},
+  {n:"Закат", c:"#e0603a", v:{accent:"#e0603a", op:50, blur:18, font:"manrope", tabs:"pills", cards:"split", anim:"zoom"}},
+  {n:"Сакура", c:"#d6577e", v:{accent:"#d6577e", op:55, blur:16, font:"comfortaa", tabs:"pills", cards:"split", rad:140, anim:"drop"}},
+  {n:"Ночь", c:"#7c6cf0", v:{accent:"#7c6cf0", op:45, blur:20, font:"montserrat", tabs:"line", cards:"list", anim:"flip"}},
+  {n:"Строгий", c:"#1f2937", v:{accent:"#1f2937", op:100, blur:0, font:"playfair", tabs:"line", cards:"list", dens:"compact", rad:40, anim:"smooth"}}
+];
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -341,6 +409,10 @@ function applyUI(syncControls){
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
   r.dataset.anim = ui.anim;
+  if (ui.font !== "sys" && FONTS[ui.font]) { s.setProperty("--font", FONTS[ui.font].st); loadFont(ui.font); } else s.removeProperty("--font");
+  r.dataset.tabs = ui.tabs; r.dataset.cards = ui.cards; r.dataset.dens = ui.dens;
+  s.setProperty("--k", 100 / ui.speed); s.setProperty("--rk", ui.rad / 100); r.classList.toggle("rk", ui.rad !== 100);
+  $("#oRad").textContent = ui.rad + "%"; $("#oSpd").textContent = ui.speed + "%";
   if ("fake" in ui) { ui.mode = ui.fake ? "lite" : "baked"; delete ui.fake; saveUI(); }
   const isFF = /firefox/i.test(navigator.userAgent);
   if (isFF && ui.mode === "real" && !store.get("ffmode")) { ui.mode = "baked"; saveUI(); }   // один раз: в Firefox backdrop-filter тормозит
@@ -364,6 +436,7 @@ function applyUI(syncControls){
   syncSw();
   if (syncControls) {
     $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sMode").value = ui.mode;
+    $("#sFont").value = ui.font; $("#sTabs").value = ui.tabs; $("#sCards").value = ui.cards; $("#sDens").value = ui.dens; $("#sRad").value = ui.rad; $("#sSpd").value = ui.speed;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -382,6 +455,16 @@ $("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
 $("#sAnim").onchange = e => { ui.anim = e.target.value; saveUI(); applyUI(false); if ($("#day")) { animateNext = true; renderDay(); } };
 $("#sMode").onchange = e => { ui.mode = e.target.value; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
+
+$("#sFont").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.n}</option>`).join("");
+$("#pre").innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}"><i style="background:${p.c}"></i>${p.n}</button>`).join("");
+$("#pre").onclick = e => { const b = e.target.closest("button"); if (!b) return; Object.assign(ui, PRESETS[+b.dataset.i].v); saveUI(); applyUI(true); if ($("#day")) { animateNext = true; renderDay(); } };
+$("#sFont").onchange = e => { ui.font = e.target.value; saveUI(); applyUI(false); };
+$("#sTabs").onchange = e => { ui.tabs = e.target.value; saveUI(); applyUI(false); };
+$("#sCards").onchange = e => { ui.cards = e.target.value; saveUI(); applyUI(false); };
+$("#sDens").onchange = e => { ui.dens = e.target.value; saveUI(); applyUI(false); };
+$("#sRad").oninput = e => { ui.rad = +e.target.value; saveUI(); applyUI(false); };
+$("#sSpd").oninput = e => { ui.speed = +e.target.value; saveUI(); applyUI(false); };
 
 // ---------- Свой выбор цвета (любой цвет, как на ПК) ----------
 const CPV = {accent:"--accent", mute:"--mute", ink:"--ink"}, CPB = {accent:"#sAcc", mute:"#sMute", ink:"#sInk"};
