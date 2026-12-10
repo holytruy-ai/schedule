@@ -309,20 +309,20 @@ html[data-dens="roomy"] li:not(.meal){padding-top:17px;padding-bottom:17px}
     <label>Уроки <select id="sCards"><option value="list">Единый список</option><option value="split">Отдельные карточки</option></select></label>
     <label>Плотность <select id="sDens"><option value="compact">Компактная</option><option value="normal">Обычная</option><option value="roomy">Просторная</option></select></label>
     <label>Скругление <output id="oRad"></output><input type="range" id="sRad" min="0" max="200"></label>
-    <label>Размер интерфейса <output id="oSc"></o><input type="range" id="sSc" min="80" max="150"></label>
+    <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
     <h3 class="ph">Анимации</h3>
     <label>Стиль <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="zoom">Зум</option><option value="drop">Падение</option><option value="flip">Переворот</option><option value="off">Выкл</option></select></label>
     <label>Скорость <output id="oSpd"></output><input type="range" id="sSpd" min="50" max="200"></label>
     <h3 class="ph">Стекло и фон</h3>
-    <label>Прозрачность <output id="oOp"></o><input type="range" id="sOp" min="15" max="100"></label>
-    <label>Размытие (стекло) <output id="oBl"></o><input type="range" id="sBl" min="0" max="40"></label>
+    <label>Прозрачность <output id="oOp"></output><input type="range" id="sOp" min="15" max="100"></label>
+    <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
     <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
     <small id="ffHint" hidden style="color:var(--mute)">В Firefox настоящее стекло работает медленно, лучше «Запечённое».</small>
     <div class="row"><button id="sFitContain">Вместить целиком</button><button id="sFitCover">Заполнить экран</button></div>
     <div class="row"><button id="sBgPick">🖼 Фон: фото, GIF, видео</button><button id="sBgDel">Убрать фон</button></div>
     <input type="file" id="sBgFile" accept="image/*,video/*" hidden>
-    <label>Затемнение фона <output id="oDim"></o><input type="range" id="sDim" min="0" max="80"></label>
-    <label>Размытие фона <output id="oBb"></o><input type="range" id="sBb" min="0" max="30"></label>
+    <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
+    <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
     <h3 class="ph">Прочее</h3>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
@@ -434,11 +434,11 @@ function applyUI(syncControls){
   $("#oBl").textContent = ui.blur + " px";
   $("#oSc").textContent = ui.scale + "%";
   syncSw();
-  if (syncControls) {
+  if (syncControls) try {
     $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sMode").value = ui.mode;
     $("#sFont").value = ui.font; $("#sTabs").value = ui.tabs; $("#sCards").value = ui.cards; $("#sDens").value = ui.dens; $("#sRad").value = ui.rad; $("#sSpd").value = ui.speed;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
-  }
+  } catch (e) { console.warn("settings sync", e); }
 }
 const saveUI = () => store.set("ui", JSON.stringify(ui));
 
@@ -676,6 +676,7 @@ applyUI(true);
 let teach = false, tDay = null;
 let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
 
+if (!Promise.any) Promise.any = ps => new Promise((ok, no) => { let n = ps.length, er = []; if (!n) no(new Error("empty")); ps.forEach((p, i) => Promise.resolve(p).then(ok, e => { er[i] = e; if (!--n) no(er); })); });
 const getJSON = async (u, ms = 8000) => {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(u, {cache: "no-store", signal: c.signal}); if (!r.ok) throw 0; const j = await r.json(); if (!j || !j.classes) throw 0; return j; }
