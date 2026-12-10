@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d4e43">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -35,10 +36,20 @@ html.glass:not(.hasimg) #bg{background:
     radial-gradient(60vmax 60vmax at 0% 100%,color-mix(in srgb,var(--accent) 35%,#ff9ecb),transparent 60%),
     var(--bg)}
 html.glass .start,html.glass ol,html.glass .empty,html.glass .panel{box-shadow:0 4px 16px rgba(0,0,0,.08)}
-html.bf.real .start,html.bf.real ol,html.bf.real .empty,html.bf.real .panel{
-  -webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));
-}
-main{max-width:560px;margin:0 auto;padding:14px 14px 40px;zoom:var(--scale)}
+/* Настоящее стекло без лагов: размытие стоит на ОДНОЙ неподвижной панели (#app), а скроллится только её содержимое.
+   Фон за панелью не меняется при скролле, поэтому браузеру не нужно пересчитывать размытие каждый кадр. */
+html.bf.real .panel{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html.bf.real #app{-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur))}
+html.bf #app{
+  background:color-mix(in srgb,var(--card-base) calc(var(--op) * .35%),transparent);
+  border:1px solid var(--line);border-radius:22px;padding:12px 12px 28px;box-shadow:0 6px 24px rgba(0,0,0,.1)}
+html.bf .start,html.bf ol,html.bf .empty{background:color-mix(in srgb,var(--card-base) calc(var(--op) * .5%),transparent);box-shadow:none}
+html,body{overflow:hidden}
+main{max-width:560px;margin:0 auto;padding:14px 14px 0;zoom:var(--scale);display:flex;flex-direction:column;
+  height:calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / var(--scale))}
+header,.panel,footer{flex:none}
+#app{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:28px;-webkit-overflow-scrolling:touch}
+footer{margin-top:6px;padding-bottom:8px}
 header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 header h1{font-size:15px;font-weight:600;margin:0;flex:1;color:var(--mute)}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -105,21 +116,29 @@ button:active{transform:scale(.95)}
     margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),border-color .3s,visibility 0s .45s;
 }
 .panel.open{
-  max-height:1500px;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
+  max-height:min(1100px,55dvh);overflow-y:auto;opacity:1;visibility:visible;margin-bottom:14px;padding-top:14px;padding-bottom:14px;
   border-color:var(--line);transform:none;
   transition-delay:0s,0s,0s,0s,0s,0s,0s;
 }
 
-@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+:root{--ease:cubic-bezier(.2,.8,.2,1);--dur:.5s;--stag:50ms;--rise-from:translateY(16px)}
+html[data-anim="spring"]{--ease:cubic-bezier(.34,1.56,.64,1);--dur:.65s;--stag:45ms;--rise-from:translateY(26px) scale(.92)}
+html[data-anim="slide"]{--ease:cubic-bezier(.22,1,.36,1);--dur:.45s;--stag:35ms;--rise-from:translateX(var(--dx,34px))}
+html[data-anim="wave"]{--ease:cubic-bezier(.45,0,.2,1);--dur:.8s;--stag:95ms;--rise-from:translateY(34px) scale(.97)}
+html[data-anim="off"] *,html[data-anim="off"] *::before,html[data-anim="off"] *::after{animation:none!important;transition-duration:.01ms!important}
+@keyframes rise{from{opacity:0;transform:var(--rise-from)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 
 header{animation:fade .5s backwards}
-.anim .start,.anim .empty{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards}
+.anim .start,.anim .empty{animation:rise calc(var(--dur) * .9) var(--ease) backwards}
 .anim ol{animation:fade .3s backwards}
-.anim li{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 50ms + 60ms)}
+.anim li{animation:rise var(--dur) var(--ease) backwards;animation-delay:calc(var(--i,0) * var(--stag) + 60ms)}
+#chatBox{animation:rise var(--dur) var(--ease) backwards}
+li[data-k]:active{transform:scale(.985)}
+.panel select{font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit}
 .pick button{animation:pop .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i,0) * 35ms)}
 li.now .n{animation:beat 2.4s ease-in-out 3}
 .icon.spin{animation:spin .8s linear infinite}
@@ -127,6 +146,10 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 /* ---------- Свой фон, эффекты ---------- */
 #bg{position:fixed;inset:0;z-index:-1;background:center/var(--fit,contain) no-repeat;transform:translateZ(0)}
 #bg.cssblur{inset:-40px;filter:blur(var(--bgblur,0px))}
+#glassbg{position:fixed;inset:0;z-index:-1;display:none;background:center/var(--fit,contain) no-repeat;transform:translateZ(0);clip-path:inset(100%)}
+#glassbg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
+html.baked.hasimg.bf #glassbg{display:block}
+#bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,contain)}
 #bg::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0)}
 #snow,#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
 .live b{color:var(--accent)}
@@ -138,13 +161,13 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 
 /* ---------- Адаптив ---------- */
 @media (max-width:360px){
-  main{padding:10px 10px 32px}
+  main{padding:10px 10px 0}
   li{grid-template-columns:34px 1fr auto;gap:8px;padding-right:10px}
   .n{font-size:18px}.t b{font-size:15px}.r strong{font-size:16px}
   .chip{font-size:17px;padding:6px 12px}.icon{width:40px;height:40px}
 }
 @media (min-width:768px){
-  main{max-width:760px;padding:28px 24px 60px}
+  main{max-width:760px;padding:28px 24px 0}
   body{font-size:17px}
   .panel.open{grid-template-columns:1fr 1fr}
   .panel .row{grid-column:1 / -1}
@@ -152,6 +175,45 @@ li.now .n{animation:beat 2.4s ease-in-out 3}
 @media (hover:hover){.tab:hover,.pick button:hover,.icon:hover{transform:translateY(-2px)}}
 @media (orientation:landscape) and (max-height:500px){main{padding-top:8px}header{margin-bottom:8px}}
 
+.chhd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.chhd .tback{margin:0}
+.chwho{display:flex;align-items:center;gap:8px;min-width:0;font-size:17px}
+.chwho b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chwho .av{width:32px;height:32px}
+.mwrap{position:relative}
+.msgs{height:min(58dvh,540px);overflow-y:auto;display:flex;flex-direction:column;padding:10px;border-radius:18px;border:1px solid var(--line);background:var(--card);overscroll-behavior:contain}
+.msg{max-width:82%;align-self:flex-start;margin-top:8px;padding:6px 11px 5px;border-radius:18px 18px 18px 6px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow-wrap:anywhere}
+.msg.cont{margin-top:2px;border-top-left-radius:6px}
+.msg.me{align-self:flex-end;border-radius:18px 18px 6px 18px;background:var(--accent);color:var(--accent-ink)}
+.msg.me.cont{border-top-right-radius:6px}
+.msg small{display:block;color:var(--mute);font-size:11.5px;font-weight:600}
+.msg.me small,.msg.cont small{display:none}
+.msg p{margin:1px 0 0;white-space:pre-wrap;line-height:1.35}
+.msg time{float:right;margin:5px 0 0 10px;font-size:11px;opacity:.6}
+.msg.live{animation:msgin .4s cubic-bezier(.2,.9,.3,1.2) backwards;transform-origin:0 100%}
+.msg.me.live{transform-origin:100% 100%}
+@keyframes msgin{from{opacity:0;transform:translateY(14px) scale(.88)}to{opacity:1;transform:none}}
+.cday{align-self:center;margin:12px 0 2px;padding:3px 12px;border-radius:999px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#cDown{position:absolute;right:12px;bottom:12px;width:40px;height:40px;padding:0;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:18px;
+  box-shadow:0 4px 14px rgba(0,0,0,.3);transform:scale(0);transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
+#cDown.on{transform:scale(1)}
+.cbar{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.cbar textarea{flex:1;min-width:0;resize:none;max-height:120px;padding:12px 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px;line-height:1.3;outline:0}
+.cbar textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.csend{flex:none;width:46px;height:46px;padding:0;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.csend:disabled{opacity:.35;transform:scale(.9)}
+.csend.go{animation:fly .45s}
+@keyframes fly{40%{transform:translate(16px,-16px) scale(.6);opacity:0}41%{transform:translate(-16px,16px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+#chatBox ol li{animation:rise var(--dur) var(--ease) backwards;animation-delay:calc(var(--i,0) * var(--stag))}
+.msg .x{font:inherit;color:inherit;background:none;border:0;padding:0 0 0 6px;cursor:pointer;opacity:.7}
+.cbar input,.cgate input{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px;min-width:0}
+#cNick{width:92px}#cText{flex:1}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle}
+.msg small .av{width:18px;height:18px;margin-right:4px}
+.myav{flex:none;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden;padding:0;color:inherit}
+.myav img{width:100%;height:100%;object-fit:cover}
+.arow{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.cgate{display:flex;flex-direction:column;gap:10px}
 li.meal{display:block;padding:4px 14px 4px 18px;font-size:12.5px;color:var(--mute);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .dchip{font:inherit;color:inherit;cursor:pointer}
 .tsearch{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;margin-bottom:10px}
@@ -184,79 +246,6 @@ li[data-k]{cursor:pointer}
 .cpsw{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
 .cpsw button{aspect-ratio:1;border-radius:50%;border:2px solid var(--line);padding:0}
 
-/* ---------- Чат ---------- */
-#chatFab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:56px;height:56px;border-radius:50%;border:0;
-  background:var(--accent);color:var(--accent-ink);font-size:26px;padding:0;box-shadow:0 6px 20px rgba(0,0,0,.28);
-  animation:pop .5s cubic-bezier(.2,.9,.3,1.3) .4s backwards;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
-#chatFab.hide{transform:scale(0);opacity:0;pointer-events:none}
-#chatBadge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;
-  font:700 12px/18px system-ui,sans-serif;text-align:center;border:2px solid var(--bg)}
-#chatBadge[hidden]{display:none}
-#chatBadge.bump{animation:beat .5s}
-#chat{position:fixed;inset:0;z-index:80;visibility:hidden;transition:visibility 0s .45s}
-#chat.open{visibility:visible;transition-delay:0s}
-.chbg{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .3s}
-#chat.open .chbg{opacity:1}
-.chbox{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,100%);height:min(92dvh,760px);display:flex;flex-direction:column;overflow:hidden;
-  background:color-mix(in srgb,var(--card-base) 82%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
-  border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.25);
-  transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.3,1.08)}
-#chat.open .chbox{transform:none}
-.chhead{display:flex;align-items:center;gap:10px;padding:14px 12px 8px;position:relative;touch-action:none;flex:none}
-.chhead::before{content:"";position:absolute;top:6px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:color-mix(in srgb,var(--ink) 25%,transparent)}
-.chtitle{flex:1;min-width:0}
-.chtitle b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chtitle small{color:var(--mute);font-size:12.5px}
-.chlist{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;display:flex;flex-direction:column}
-.chjoin{display:none;flex:1;flex-direction:column;justify-content:center;gap:12px;padding:20px 22px}
-.chjoin>*,.chfields>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
-.chfields>*:nth-child(2){animation-delay:.07s}.chfields>*:nth-child(3){animation-delay:.14s}
-.chjoin h2{margin:0}
-.chfields{display:grid;gap:10px}
-.chfields.shake{animation:shake .4s}
-@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.chfields input,.chform textarea{padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--card-base) 80%,transparent);color:inherit;font:inherit;outline:0}
-.chfields input:focus,.chform textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
-.chsetup{display:none;color:var(--mute)}
-#chat:not([data-mode=room]) .chjoin{display:flex}
-#chat[data-mode=setup] .chsetup{display:block}
-#chat[data-mode=setup] .chfields{display:none}
-#chat:not([data-mode=room]) :is(.chlist,.chtyping,.chform,#chDown){display:none}
-.m{display:flex;align-items:flex-end;gap:6px;margin-top:8px;max-height:600px}
-.m.cont{margin-top:2px}
-.m.mine{flex-direction:row-reverse}
-.bub{max-width:78%;padding:7px 11px 6px;border-radius:18px 18px 18px 6px;background:color-mix(in srgb,var(--card-base) 70%,var(--ink) 11%);
-  border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35}
-.m.mine .bub{background:var(--accent);color:var(--accent-ink);border-color:transparent;border-radius:18px 18px 6px 18px}
-.m.cont:not(.mine) .bub{border-top-left-radius:6px}
-.m.cont.mine .bub{border-top-right-radius:6px}
-.nm{display:block;font-size:12.5px;font-weight:700;color:hsl(var(--h) 65% 40%)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nm{color:hsl(var(--h) 75% 70%)}}
-.m.cont .nm,.m.mine .nm{display:none}
-.bub time{float:right;margin:5px 0 0 10px;font-size:11px;opacity:.6}
-.m.live .bub{animation:msgin .4s cubic-bezier(.2,.9,.3,1.2) backwards;transform-origin:0 100%}
-.m.mine.live .bub{transform-origin:100% 100%}
-@keyframes msgin{from{opacity:0;transform:translateY(14px) scale(.88)}to{opacity:1;transform:none}}
-.m.out{animation:msgout .3s cubic-bezier(.4,0,1,1) forwards;overflow:hidden}
-@keyframes msgout{from{max-height:200px;opacity:1}to{max-height:0;margin-top:0;opacity:0;transform:scale(.85)}}
-.del{flex:none;width:0;height:34px;border:0;padding:0;border-radius:50%;background:var(--card-base);box-shadow:0 0 0 1px var(--line);font-size:15px;
-  opacity:0;transform:scale(0);overflow:hidden;transition:width .25s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.2,.9,.3,1.3),opacity .2s}
-.m.sel .del{width:34px;opacity:1;transform:scale(1)}
-.day{align-self:center;margin:12px 0 2px;padding:3px 12px;border-radius:999px;font-size:12px;color:var(--mute);background:color-mix(in srgb,var(--card-base) 70%,transparent)}
-.chtyping{height:22px;padding:0 18px;font-size:12.5px;color:var(--mute);opacity:0;transition:opacity .25s;flex:none}
-.chtyping.on{opacity:1}
-.dots i{display:inline-block;width:5px;height:5px;margin-left:2px;border-radius:50%;background:currentColor;animation:dot 1.1s infinite}
-.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
-@keyframes dot{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-4px);opacity:1}}
-.chform{display:flex;gap:8px;align-items:flex-end;padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px));flex:none}
-.chform textarea{flex:1;min-width:0;resize:none;max-height:120px;border-radius:22px;line-height:1.3}
-#chSend{flex:none;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
-#chSend:disabled{opacity:.35;transform:scale(.9)}
-#chSend.go{animation:fly .45s}
-@keyframes fly{40%{transform:translate(16px,-16px) scale(.6);opacity:0}41%{transform:translate(-16px,16px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
-#chDown{position:absolute;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:40px;height:40px;padding:0;border-radius:50%;border:0;
-  background:var(--accent);color:var(--accent-ink);font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.3);transform:scale(0);transition:transform .25s cubic-bezier(.2,.9,.3,1.3)}
-#chDown.on{transform:scale(1)}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
@@ -265,11 +254,12 @@ li[data-k]{cursor:pointer}
 </style>
 </head>
 <body>
-<div id="bg"></div><canvas id="snow"></canvas><canvas id="fx"></canvas>
+<div id="bg"></div><div id="glassbg"></div><canvas id="snow"></canvas><canvas id="fx"></canvas>
 <main>
   <header>
     <button class="chip" id="clsBtn" aria-label="Сменить класс"></button>
     <h1 id="upd"></h1>
+    <button class="icon" id="chatBtn" aria-label="Чат">💬</button>
     <button class="icon" id="setBtn" aria-label="Настройки вида">⚙️</button>
     <button class="icon" id="refBtn" aria-label="Обновить">⟳</button>
   </header>
@@ -281,11 +271,13 @@ li[data-k]{cursor:pointer}
     <label>Размытие (стекло) <output id="oBl"></output><input type="range" id="sBl" min="0" max="40"></label>
     <label>Размер интерфейса <output id="oSc"></output><input type="range" id="sSc" min="80" max="150"></label>
     <div class="row"><button id="sFitContain">Вместить целиком</button><button id="sFitCover">Заполнить экран</button></div>
-    <div class="row"><button id="sBgPick">🖼 Свой фон</button><button id="sBgDel">Убрать фон</button></div>
-    <input type="file" id="sBgFile" accept="image/*" hidden>
+    <div class="row"><button id="sBgPick">🖼 Фон: фото, GIF, видео</button><button id="sBgDel">Убрать фон</button></div>
+    <input type="file" id="sBgFile" accept="image/*,video/*" hidden>
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
-    <label>Лёгкий режим (без настоящего стекла) <input type="checkbox" id="sReal"></label>
+    <label>Стекло <select id="sMode"><option value="baked">Запечённое (без лагов)</option><option value="real">Настоящее</option><option value="lite">Без размытия</option></select></label>
+    <small id="ffHint" hidden style="color:var(--mute)">В Firefox настоящее стекло работает медленно, лучше «Запечённое».</small>
+    <label>Анимации <select id="sAnim"><option value="smooth">Плавные</option><option value="spring">Пружина</option><option value="slide">Слайд</option><option value="wave">Волна</option><option value="off">Выкл</option></select></label>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
       <button class="main" id="sGlass">Жидкое стекло</button>
@@ -306,33 +298,6 @@ li[data-k]{cursor:pointer}
     <div class="cprow"><button type="button" id="cpReset">По умолчанию</button><button type="button" class="main" id="cpOk">Готово</button></div>
   </div>
 </div>
-<button id="chatFab" aria-label="Чат"><span>💬</span><b id="chatBadge" hidden></b></button>
-<section id="chat" data-mode="join" aria-hidden="true">
-  <div class="chbg"></div>
-  <div class="chbox" role="dialog" aria-label="Чат">
-    <div class="chhead">
-      <button class="icon" id="chClose" aria-label="Свернуть">⌄</button>
-      <div class="chtitle" id="chTt"><b id="chTitle">Чат</b><small id="chSub"></small></div>
-      <button class="icon" id="chExit" aria-label="Выйти из комнаты">⎋</button>
-    </div>
-    <div class="chjoin">
-      <h2>Вход в чат</h2>
-      <div class="chsetup">Чат ещё не подключён: вставь свой firebaseConfig в index.html (константа FIREBASE_CONFIG).</div>
-      <div class="chfields" id="chFields">
-        <input id="chCodeIn" placeholder="Код чата (знают только свои)" maxlength="24" autocomplete="off" autocapitalize="off">
-        <input id="chNameIn" placeholder="Твоё имя" maxlength="20" autocomplete="off">
-        <button type="button" class="chip" id="chGo">Войти</button>
-      </div>
-    </div>
-    <div class="chlist" id="chList"></div>
-    <button type="button" id="chDown" aria-label="Вниз">↓</button>
-    <div class="chtyping" id="chTyping"></div>
-    <form class="chform" id="chForm">
-      <textarea id="chInp" rows="1" maxlength="500" placeholder="Сообщение…" enterkeyhint="send"></textarea>
-      <button id="chSend" disabled aria-label="Отправить"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2.5 21l19-9-19-9v7l13 2-13 2z"/></svg></button>
-    </form>
-  </div>
-</section>
 <script>
 // Расписание звонков на время полярной ночи (по документу школы).
 // Для каждого дня: список «слотов» по порядку. Для Сб звонков в документе нет.
@@ -352,7 +317,7 @@ const store = {
 };
 
 // ---------- Настройки вида ----------
-const UI_DEF = {accent:null, mute:null, ink:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fake:false, fit:"contain"};
+const UI_DEF = {accent:null, mute:null, ink:null, op:100, blur:0, scale:100, dim:25, bgblur:0, snow:false, fit:"contain", anim:"smooth", mode:"baked"};
 let ui = Object.assign({}, UI_DEF);
 try { Object.assign(ui, JSON.parse(store.get("ui") || "{}")); } catch(e){}
 
@@ -375,13 +340,21 @@ function applyUI(syncControls){
   s.setProperty("--bgblur", bgBlur() + "px");
   $("#oDim").textContent = ui.dim + "%"; $("#oBb").textContent = ui.bgblur + " px";
   setSnow(ui.snow);
-  r.classList.toggle("bf", ui.blur > 0);
-  r.classList.toggle("real", !ui.fake);
+  r.dataset.anim = ui.anim;
+  if ("fake" in ui) { ui.mode = ui.fake ? "lite" : "baked"; delete ui.fake; saveUI(); }
+  const isFF = /firefox/i.test(navigator.userAgent);
+  if (isFF && ui.mode === "real" && !store.get("ffmode")) { ui.mode = "baked"; saveUI(); }   // один раз: в Firefox backdrop-filter тормозит
+  if (isFF) store.set("ffmode", "1");
+  $("#ffHint").hidden = !(isFF && ui.mode === "real");
+  const media = !!store.get("bgkind");   // GIF и видео нельзя «запечь» — для них стекло настоящее
+  r.classList.toggle("bf", ui.blur > 0 && ui.mode !== "lite");
+  r.classList.toggle("real", ui.mode === "real" || (ui.mode === "baked" && media));
+  r.classList.toggle("baked", ui.mode === "baked" && !media);
   s.setProperty("--fit", ui.fit);
   $("#sFitContain").classList.toggle("main", ui.fit === "contain");
   $("#sFitCover").classList.toggle("main", ui.fit === "cover");
   applyBg();
-  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg"));
+  r.classList.toggle("glass", ui.blur > 0 || ui.op < 100 || !!store.get("bg") || media);
   const acc = getComputedStyle(r).getPropertyValue("--accent").trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta && acc) meta.setAttribute("content", acc);
@@ -390,7 +363,7 @@ function applyUI(syncControls){
   $("#oSc").textContent = ui.scale + "%";
   syncSw();
   if (syncControls) {
-    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sReal").checked = !!ui.fake;
+    $("#sDim").value = ui.dim; $("#sBb").value = ui.bgblur; $("#sSnow").checked = ui.snow; $("#sAnim").value = ui.anim; $("#sMode").value = ui.mode;
     $("#sOp").value = ui.op; $("#sBl").value = ui.blur; $("#sSc").value = ui.scale;
   }
 }
@@ -406,7 +379,8 @@ $("#sDim").oninput = e => { ui.dim = +e.target.value; saveUI(); applyUI(false); 
 $("#sBb").oninput = e => { ui.bgblur = +e.target.value; saveUI(); applyUI(false); applyBg(); };
 $("#sFitContain").onclick = () => { ui.fit = "contain"; saveUI(); applyUI(false); };
 $("#sFitCover").onclick = () => { ui.fit = "cover"; saveUI(); applyUI(false); };
-$("#sReal").onchange = e => { ui.fake = e.target.checked; saveUI(); applyUI(false); };
+$("#sAnim").onchange = e => { ui.anim = e.target.value; saveUI(); applyUI(false); if ($("#day")) { animateNext = true; renderDay(); } };
+$("#sMode").onchange = e => { ui.mode = e.target.value; saveUI(); applyUI(false); };
 $("#sSnow").onchange = e => { ui.snow = e.target.checked; saveUI(); applyUI(false); };
 
 // ---------- Свой выбор цвета (любой цвет, как на ПК) ----------
@@ -463,19 +437,35 @@ const rgb2hsv = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.m
 
 // ---------- Свой фон (сжимается и хранится в браузере) ----------
 // размытие «запекается» в картинку один раз, а не считается на каждом кадре
-let bgUrl = null, bgTimer, bgTok = 0, bgKey = "";
-function bgBlur(){ return ui.bgblur; }
-function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(bakeBg, 120); }
+const idb = (mode, fn) => new Promise((res, rej) => {
+  const o = indexedDB.open("sched", 1); o.onupgradeneeded = () => o.result.createObjectStore("kv"); o.onerror = () => rej(o.error);
+  o.onsuccess = () => { const t = o.result.transaction("kv", mode), rq = fn(t.objectStore("kv")); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); };
+});
+const idbSet = (k, v) => idb("readwrite", s => s.put(v, k)), idbGet = k => idb("readonly", s => s.get(k)), idbDel = k => idb("readwrite", s => s.delete(k));
+let bgUrl = null, bgTimer, bgTok = 0, bgKey = "", glUrl = null, glKey = "", glTok = 0;
+const bgBlur = () => ui.bgblur;
+function applyBg(){ clearTimeout(bgTimer); bgTimer = setTimeout(() => { bakeBg(); bakeGlass(); }, 120); }
 function bakeBg(){
-  const u = store.get("bg"), el = $("#bg"), bl = bgBlur();
-  document.documentElement.classList.toggle("hasimg", !!u);
-  const key = (u ? u.length + u.slice(-40) : "") + "|" + bl;
+  const u = store.get("bg"), kind = store.get("bgkind"), el = $("#bg"), bl = bgBlur();
+  document.documentElement.classList.toggle("hasimg", !!u || !!kind);
+  const key = (kind || "") + (u ? u.length + u.slice(-40) : "") + "|" + bl;
   if (key === bgKey) return;
   bgKey = key; const tok = ++bgTok;
   el.classList.remove("cssblur");
-  // картинка отдаётся как blob-ссылка: браузеру не надо держать мегабайты base64 в стилях
-  const set = url => { if (tok !== bgTok) return URL.revokeObjectURL(url); if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = url; el.style.backgroundImage = `url("${url}")`; };
-  if (!u) { if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = null; el.style.backgroundImage = ""; return; }
+  const setUrl = url => { if (bgUrl) URL.revokeObjectURL(bgUrl); bgUrl = url; };
+  const clearVideo = () => { const v = $("#bgv"); if (v) v.remove(); };
+  if (kind) {   // GIF / видео лежат в IndexedDB (в localStorage не влезают)
+    idbGet("bgm").then(blob => {
+      if (tok !== bgTok || !blob) return;
+      const url = URL.createObjectURL(blob); setUrl(url);
+      if (bl) el.classList.add("cssblur");
+      if (kind === "gif") { clearVideo(); el.style.backgroundImage = `url("${url}")`; }
+      else { el.style.backgroundImage = ""; let v = $("#bgv"); if (!v) { v = document.createElement("video"); v.id = "bgv"; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", ""); el.prepend(v); } v.src = url; v.play().catch(() => {}); }
+    }).catch(() => {});
+    return;
+  }
+  clearVideo();
+  if (!u) { setUrl(null); el.style.backgroundImage = ""; return; }
   const img = new Image();
   img.onload = () => {
     const c = document.createElement("canvas"), x = c.getContext("2d");
@@ -484,13 +474,47 @@ function bakeBg(){
       const r = bl * Math.max(c.width / innerWidth, c.height / innerHeight), m = r * 2;
       x.filter = `blur(${r}px)`; x.drawImage(img, -m, -m, c.width + 2*m, c.height + 2*m);
     } else { x.drawImage(img, 0, 0); if (bl) el.classList.add("cssblur"); }
-    c.toBlob(bb => bb && set(URL.createObjectURL(bb)), "image/jpeg", .92);
+    c.toBlob(bb => { if (!bb || tok !== bgTok) return; const url = URL.createObjectURL(bb); setUrl(url); el.style.backgroundImage = `url("${url}")`; }, "image/jpeg", .92);
   };
   img.src = u;
 }
+// «Запечённое» стекло: заранее размытая копия фона, обрезанная под панель. Выглядит как настоящее стекло, но на скролле ничего не считается.
+function syncGlass(){
+  const g = $("#glassbg"), a = $("#app"); if (!g || !a) return;
+  const r = a.getBoundingClientRect();
+  g.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 22px)`;
+}
+function bakeGlass(){
+  const el = $("#glassbg"), u = store.get("bg"), on = ui.mode === "baked" && ui.blur > 0 && u && !store.get("bgkind");
+  const key = on ? u.length + u.slice(-40) + "|" + ui.blur + "|" + ui.bgblur + "|" + ui.fit + "|" + innerWidth + "x" + innerHeight : "";
+  if (key === glKey) return; glKey = key; const tok = ++glTok;
+  if (!on) { el.style.backgroundImage = ""; return; }
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"), x = c.getContext("2d"); if (!("filter" in x)) return;
+    const k0 = Math.min(1, 800 / Math.max(img.width, img.height));
+    c.width = img.width * k0 | 0; c.height = img.height * k0 | 0;
+    const kd = ui.fit === "cover" ? Math.max(innerWidth / img.width, innerHeight / img.height) : Math.min(innerWidth / img.width, innerHeight / img.height);
+    const r = Math.hypot(ui.blur, ui.bgblur) * k0 / kd;
+    x.filter = `blur(${r}px)`; x.drawImage(img, -r, -r, c.width + 2*r, c.height + 2*r);
+    c.toBlob(b => { if (!b || tok !== glTok) return; if (glUrl) URL.revokeObjectURL(glUrl); glUrl = URL.createObjectURL(b); el.style.backgroundImage = `url("${glUrl}")`; syncGlass(); }, "image/jpeg", .85);
+  };
+  img.src = u;
+}
+new ResizeObserver(syncGlass).observe($("#app"));
+addEventListener("resize", () => { syncGlass(); applyBg(); });
+document.addEventListener("visibilitychange", () => { const v = $("#bgv"); if (v) document.hidden ? v.pause() : v.play().catch(() => {}); });
+
 $("#sBgPick").onclick = () => $("#sBgFile").click();
-$("#sBgFile").onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
+$("#sBgFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.type === "image/gif" || f.type.startsWith("video/")) {   // анимированный фон
+    const video = f.type.startsWith("video/"), max = video ? 40e6 : 25e6;
+    if (f.size > max) { alert(`Файл слишком большой. Максимум ${max / 1e6} МБ.`); return; }
+    try { await idbSet("bgm", f); } catch (err) { alert("Не удалось сохранить файл."); return; }
+    try { localStorage.removeItem("bg"); } catch (err) {}
+    store.set("bgkind", video ? "video" : "gif"); bgKey = ""; applyBg(); applyUI(false); return;
+  }
   const img = new Image();
   img.onload = () => {
     for (const [max, q] of [[2560,.9],[1920,.85],[1280,.7]]) {
@@ -499,11 +523,12 @@ $("#sBgFile").onchange = e => {
       const cx = c.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, 0, c.width, c.height);
       try { localStorage.setItem("bg", c.toDataURL("image/jpeg", q)); break; } catch(err){}
     }
-    URL.revokeObjectURL(img.src); applyBg(); applyUI(false);
+    try { localStorage.removeItem("bgkind"); } catch (err) {} idbDel("bgm").catch(() => {});
+    URL.revokeObjectURL(img.src); bgKey = ""; applyBg(); applyUI(false);
   };
-  img.src = URL.createObjectURL(f); e.target.value = "";
+  img.src = URL.createObjectURL(f);
 };
-$("#sBgDel").onclick = () => { try { localStorage.removeItem("bg"); } catch(e){} applyBg(); applyUI(false); };
+$("#sBgDel").onclick = () => { try { localStorage.removeItem("bg"); localStorage.removeItem("bgkind"); } catch(e){} idbDel("bgm").catch(() => {}); bgKey = ""; applyBg(); applyUI(false); };
 
 // ---------- Снег и конфетти ----------
 const snowC = $("#snow"), sx = snowC.getContext("2d"), fxC = $("#fx"), fx = fxC.getContext("2d");
@@ -526,10 +551,10 @@ const flake = (() => { const c = document.createElement("canvas"); c.width = c.h
       if (avg > 26 && !ui.fake && ui.blur > 6) { ui.blur = Math.max(6, ui.blur - 4); saveUI(); applyUI(false); } }
     requestAnimationFrame(tick); };
   addEventListener("scroll", () => { if (!on) { on = true; last = 0; ds = []; requestAnimationFrame(tick); }
-    clearTimeout(to); to = setTimeout(() => on = false, 200); }, {passive: true});
+    clearTimeout(to); to = setTimeout(() => on = false, 200); }, {passive: true, capture: true});
 })();
 let odd = false, scrolling = 0;
-addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => scrolling = 0, 150); }, {passive: true});
+addEventListener("scroll", () => { clearTimeout(scrolling); scrolling = setTimeout(() => scrolling = 0, 150); }, {passive: true, capture: true});
 function snowLoop(){
   if (!snowOn) { sx.clearRect(0, 0, snowC.width, snowC.height); return; }
   requestAnimationFrame(snowLoop);
@@ -568,19 +593,24 @@ applyUI(true);
 let teach = false, tDay = null;
 let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
 
-async function load(){
+const getJSON = async (u, ms = 8000) => {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, {cache: "no-store", signal: c.signal}); if (!r.ok) throw 0; const j = await r.json(); if (!j || !j.classes) throw 0; return j; }
+  finally { clearTimeout(t); }
+};
+async function load(force){
+  const had = !!data;
+  if (!had) {   // мгновенно показываем сохранённое расписание, пока грузится свежее
+    try { const c = store.get("cache"); if (c) { data = JSON.parse(c); dayIdx = null; render(); } } catch (e) { data = null; }
+  }
   let j = null;
-  for (const u of [RAW + "?" + Date.now(), "schedule.json?" + Date.now()]) {
-    try { const r = await fetch(u, {cache:"no-store"}); if (r.ok) { j = await r.json(); break; } } catch(e){}
-  }
-  if (j) { store.set("cache", JSON.stringify(j)); data = j; $("#foot").textContent = ""; }
-  else {
-    const c = store.get("cache");
-    if (c) { data = JSON.parse(c); $("#foot").textContent = "Нет интернета: показаны сохранённые данные."; }
-    else { $("#app").innerHTML = '<div class="empty">Не удалось загрузить расписание. Проверь интернет и нажми ⟳.</div>'; return; }
-  }
-  dayIdx = null;
-  render();
+  try { j = await Promise.any([getJSON(RAW + "?" + Date.now()), getJSON("schedule.json?" + Date.now())]); } catch (e) {}
+  if (j) {
+    store.set("cache", JSON.stringify(j)); $("#foot").textContent = "";
+    const changed = !data || j.generated_at !== data.generated_at || j.source_hash !== data.source_hash;
+    if (changed || force) { const first = !data; data = j; if (first) dayIdx = null; render(); }
+  } else if (data) { $("#foot").textContent = "Нет интернета: показаны сохранённые данные."; }
+  else { $("#app").innerHTML = '<div class="empty">Не удалось загрузить расписание. Проверь интернет и нажми ⟳.</div>'; }
 }
 
 const toDate = s => { const [d,m] = s.split(".").map(Number); return new Date(new Date().getFullYear(), m-1, d); };
@@ -594,6 +624,7 @@ function render(){
   const names = Object.keys(data.classes);
   const g = new Date(data.generated_at);
   $("#upd").textContent = "Обновлено " + g.toLocaleString("ru-RU", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+  if (chat) { if (!$("#chatBox")) renderChat(); return; }
   if (teach) { renderTeacher(); return; }
   if (!cls || !data.classes[cls] || picking) { renderPick(names); return; }
   $("#clsBtn").textContent = cls;
@@ -607,6 +638,7 @@ function render(){
     `<button class="tab" role="tab" aria-selected="${i===dayIdx}" data-i="${i}"><b>${short[d.weekday]||esc(d.weekday)}</b><span>${esc(d.date)}</span></button>`).join("");
   $("#app").innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div id="day"></div>`;
   document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+    document.documentElement.style.setProperty("--dx", (+t.dataset.i >= dayIdx ? 34 : -34) + "px");
     dayIdx = +t.dataset.i;
     document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t ? "true" : "false"));
     t.scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
@@ -692,6 +724,139 @@ $("#app").addEventListener("click", e => {
   try { v.trim() ? localStorage.setItem(k, v.trim()) : localStorage.removeItem(k); } catch(err){}
   renderDay();
 });
+
+// ---------- Личные чаты с друзьями (ntfy.sh: без регистрации и без своего сервера) ----------
+// У каждого есть личный код. Чат с другом открывается, только когда вы ОБА добавили коды друг друга:
+// комната = хэш обоих кодов, поэтому без кода друга её не найти. Сообщения хранятся ~12 часов.
+const NTFY = "https://ntfy.sh/";
+let chat = false, chatES = null, chatWith = null;
+const cid = (() => { let v = store.get("cid"); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("cid", v); } return v; })();
+const myCode = (() => { let v = store.get("mycode"); if (!v) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); store.set("mycode", v); } return v; })();
+const AV_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+const myAv = () => { const v = store.get("myav"); return v && AV_RE.test(v) ? v : ""; };
+const avOf = c => { const v = store.get("av:" + c); return v && AV_RE.test(v) ? v : ""; };
+function makeAvatar(file, done){   // фото -> квадрат 72×72, ~2–3 КБ
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = c.height = 72;
+    const k = Math.min(img.width, img.height), x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, 72, 72);
+    URL.revokeObjectURL(img.src); done(c.toDataURL("image/jpeg", .6));
+  };
+  img.src = URL.createObjectURL(file);
+}
+const fmtCode = c => c.replace(/(.{4})(?=.)/g, "$1-");
+const normCode = c => c.toLowerCase().replace(/[\s-]/g, "");
+const getFriends = () => { try { return JSON.parse(store.get("friends") || "[]"); } catch (e) { return []; } };
+const saveFriends = l => store.set("friends", JSON.stringify(l));
+async function dmRoom(other){
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("schedule-dm:" + [myCode, other].sort().join("|")));
+  return "sch" + [...new Uint8Array(h)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function stopChat(){ if (chatES) chatES.close(); chatES = null; }
+function closeChat(){ stopChat(); chat = false; chatWith = null; render(); }
+function renderChat(){ chatWith ? renderConv() : renderFriends(); }
+function renderFriends(){
+  stopChat(); $("#clsBtn").textContent = "💬";
+  const list = getFriends(), back = '<button class="tback" id="cBack">← Назад</button>';
+  $("#app").innerHTML = `<div id="chatBox">${back}
+    <p class="start">Твой код: <b>${fmtCode(myCode)}</b> <button class="x" id="cCopy" aria-label="Копировать">📋</button><br>
+    <small>Отправь его другу. Переписка откроется, когда вы оба добавите коды друг друга.</small></p>
+    <div class="arow"><button class="myav" id="avBtn" aria-label="Выбрать аватарку">${myAv() ? `<img src="${myAv()}" alt="">` : "📷"}</button>
+      <input class="tsearch" id="gNick" style="margin:0;flex:1" maxlength="24" placeholder="Твой ник" value="${esc(store.get("nick") || "")}"></div>
+    <input type="file" id="avFile" accept="image/*" hidden>
+    <p class="start" style="margin:0 0 10px"><small>Нажми на круг, чтобы поставить аватарку.${myAv() ? ' <button class="x" id="avDel">Убрать фото</button>' : ""}</small></p>
+    ${list.length ? "<ol>" + list.map((f, i) => `<li data-i="${i}" style="cursor:pointer;--i:${i}"><span class="n">${avOf(f.c) ? `<img class="av" src="${avOf(f.c)}" alt="">` : "👤"}</span><div class="t"><b>${esc(f.n)}</b></div><div class="r"><button class="x" data-rm="${i}" aria-label="Удалить">✕</button></div></li>`).join("") + "</ol>" : '<div class="empty">Друзей пока нет. Добавь первого ниже.</div>'}
+    <div class="cgate" style="margin-top:12px"><input id="fName" maxlength="24" placeholder="Имя друга"><input id="fCode" placeholder="Код друга" autocomplete="off">
+    <button class="tbtn" id="fAdd" style="margin:0">Добавить друга</button><p id="fErr" class="start" hidden></p></div></div>`;
+  $("#cBack").onclick = closeChat;
+  $("#cCopy").onclick = () => { try { navigator.clipboard.writeText(fmtCode(myCode)); $("#cCopy").textContent = "✓"; } catch (e) { prompt("Твой код:", fmtCode(myCode)); } };
+  $("#avBtn").onclick = () => $("#avFile").click();
+  $("#avFile").onchange = e => { const f = e.target.files[0]; if (f) makeAvatar(f, d => { store.set("myav", d); renderFriends(); }); };
+  if ($("#avDel")) $("#avDel").onclick = () => { try { localStorage.removeItem("myav"); } catch (e) {} renderFriends(); };
+  $("#gNick").oninput = e => store.set("nick", e.target.value.trim());
+  const err = t => { const g = $("#fErr"); g.hidden = false; g.textContent = t; };
+  $("#fAdd").onclick = () => {
+    const n = $("#fName").value.trim(), c = normCode($("#fCode").value), l = getFriends();
+    if (!n) return err("Напиши имя друга");
+    if (c.length < 8) return err("Код слишком короткий");
+    if (c === myCode) return err("Это твой собственный код");
+    if (l.some(f => f.c === c)) return err("Этот друг уже добавлен");
+    l.push({n, c}); saveFriends(l); renderFriends();
+  };
+  document.querySelectorAll("#chatBox li[data-i]").forEach(li => li.onclick = e => {
+    const i = +li.dataset.i, f = getFriends()[i];
+    if (e.target.dataset.rm !== undefined) { if (confirm(`Удалить «${f.n}» из друзей?`)) { const l = getFriends(); l.splice(i, 1); saveFriends(l); renderFriends(); } return; }
+    chatWith = f; renderConv();
+  });
+}
+async function renderConv(){
+  const f = chatWith, app = $("#app"); $("#clsBtn").textContent = "💬";
+  const room = await dmRoom(f.c); if (!chat || chatWith !== f) return;
+  app.innerHTML = `<div id="chatBox"><div class="chhd"><button class="tback" id="cBack">← Друзья</button><span class="chwho">${avOf(f.c) ? `<img class="av" src="${avOf(f.c)}" alt="">` : "👤"}<b>${esc(f.n)}</b></span></div>
+    <div class="mwrap"><div class="msgs" id="msgs"></div><button type="button" id="cDown" aria-label="Вниз">↓</button></div>
+    <div class="cbar"><textarea id="cText" rows="1" maxlength="500" placeholder="Сообщение" autocomplete="off" enterkeyhint="send"></textarea><button class="csend" id="cSend" aria-label="Отправить" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2.5 21l19-9-19-9v7l13 2-13 2z"/></svg></button></div></div>`;
+  $("#cBack").onclick = () => { stopChat(); chatWith = null; renderFriends(); };
+  const msgs = new Map(); let first = true, timer = 0, last = 0, lastProfile = 0, shown = new Set(), lastRow = null;
+  const openedAt = Date.now(), EMPTY = '<div class="empty" style="margin:auto">Пока пусто. Напиши первым 👋<br><small>Друг увидит переписку, когда добавит твой код. Сообщения хранятся около 12 часов.</small></div>';
+  const hm = ms => { const t = new Date(ms); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); };
+  const dayLbl = ms => { const d = new Date(ms), k = Math.round((today0() - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    return k === 0 ? "Сегодня" : k === 1 ? "Вчера" : d.toLocaleDateString("ru-RU", {day: "numeric", month: "long"}); };
+  const sendProfile = () => { const a = myAv(); if (!a) return; lastProfile = Date.now();
+    fetch(NTFY + room, {method: "POST", body: JSON.stringify({k: "p", u: cid, a})}).catch(() => {}); };
+  const rowHtml = (m, prev, live) => {
+    const me = m.u === cid, dl = dayLbl(m.time), newDay = !prev || dayLbl(prev.time) !== dl;
+    const cont = !newDay && prev.u === m.u && m.time - prev.time < 3e5;
+    const av = me ? myAv() : avOf(f.c);
+    return (newDay ? `<div class="cday">${esc(dl)}</div>` : "") +
+      `<div class="msg${me ? " me" : ""}${cont ? " cont" : ""}${live && m.time > openedAt ? " live" : ""}"><small>${av ? `<img class="av" src="${av}" alt="">` : ""}<b>${esc(m.n || "Аноним")}</b></small><p>${esc(m.t)}<time>${hm(m.time)}</time></p></div>`;
+  };
+  const build = (rs, live) => rs.map(m => { const h = rowHtml(m, lastRow, live); lastRow = m; shown.add(m.id); return h; }).join("");
+  const down = $("#cDown"), box0 = $("#msgs");
+  box0.addEventListener("scroll", () => { if (box0.scrollHeight - box0.scrollTop - box0.clientHeight < 60) down.classList.remove("on"); }, {passive: true});
+  down.onclick = () => { box0.scrollTo({top: box0.scrollHeight, behavior: "smooth"}); down.classList.remove("on"); };
+  // рисуем только НОВЫЕ сообщения (старые не перерисовываются), поэтому анимация играет только у свежих
+  const draw = full => {
+    const box = $("#msgs"); if (!box) return;
+    const near = first || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    const rs = [...msgs.entries()].map(([id, m]) => ({id, ...m})).sort((a, b) => a.time - b.time).slice(-150), fresh = rs.filter(m => !shown.has(m.id));
+    if (!rs.length) { box.innerHTML = EMPTY; shown = new Set(); lastRow = null; first = false; return; }
+    if (full || !lastRow || fresh.some(m => m.time < lastRow.time)) { shown = new Set(); lastRow = null; box.innerHTML = build(rs, false); }
+    else if (fresh.length) { const e = box.querySelector(".empty"); if (e) e.remove(); box.insertAdjacentHTML("beforeend", build(fresh, true)); }
+    else return;
+    if (near) box.scrollTo({top: box.scrollHeight, behavior: first ? "auto" : "smooth"});
+    else if (fresh.some(m => m.u !== cid)) down.classList.add("on");
+    first = false;
+  };
+  chatES = new EventSource(NTFY + room + "/sse?since=all");
+  chatES.onmessage = e => {
+    let ev, m; try { ev = JSON.parse(e.data); m = JSON.parse(ev.message); } catch (err) { return; }
+    if (ev.event !== "message" || !m) return;
+    if (m.k === "p") {   // профиль друга: аватарка
+      if (m.u !== cid && typeof m.a === "string" && m.a.length < 6000 && AV_RE.test(m.a)) { store.set("av:" + f.c, m.a); clearTimeout(timer); timer = setTimeout(() => draw(true), 60); }
+      return;
+    }
+    if (typeof m.t !== "string") return;
+    msgs.set(ev.id, {u: m.u, n: String(m.n || "").slice(0, 24), t: m.t.slice(0, 500), time: ev.time * 1000});
+    clearTimeout(timer); timer = setTimeout(() => draw(false), 60);
+  };
+  draw(true); sendProfile();
+  const inp = $("#cText"), btn = $("#cSend");
+  inp.addEventListener("input", () => { btn.disabled = !inp.value.trim(); inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 120) + "px"; });
+  async function send(){
+    const text = inp.value.trim(), name = (store.get("nick") || "Аноним").slice(0, 24);
+    if (!text || Date.now() - last < 1000) return; last = Date.now();
+    inp.value = ""; inp.style.height = "auto"; btn.disabled = true; inp.focus();
+    btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
+    if (Date.now() - lastProfile > 300000) sendProfile();
+    try { const r = await fetch(NTFY + room, {method: "POST", body: JSON.stringify({u: cid, n: name, t: text.slice(0, 500)})}); if (!r.ok) throw 0; }
+    catch (err) { inp.value = text; btn.disabled = false; }
+  }
+  btn.onclick = send;
+  inp.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+}
+$("#chatBtn").onclick = () => { if (!data) return; chat = true; chatWith = null; teach = false; picking = false; render(); };
 
 // ---------- Для учителя: поиск по предмету / кабинету / классу ----------
 function offsetFor(d, sl){
@@ -782,160 +947,15 @@ document.addEventListener("keydown", e => {
 // живой отсчёт до звонка
 setInterval(() => { if (data && cls && !picking && dayIdx !== null && $("#day") && !document.hidden) renderDay(); }, 30000);
 
-$("#clsBtn").onclick = () => { if (teach) { teach = false; picking = true; } else picking = !picking; animateNext = true; render(); };
+$("#clsBtn").onclick = () => { if (chat) { closeChat(); return; } if (teach) { teach = false; picking = true; } else picking = !picking; animateNext = true; render(); };
 $("#refBtn").onclick = async () => {
   const b = $("#refBtn"); b.disabled = true; b.classList.add("spin"); animateNext = true;
-  await load();
+  await load(true);
   b.disabled = false; b.classList.remove("spin");
   const f = $("#foot"), t = new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
   f.textContent = (f.textContent ? f.textContent + " " : "") + "Проверено в " + t + ".";
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
-
-// ---------- Чат (Firebase Firestore) ----------
-const FIREBASE_CONFIG = {apiKey: "", authDomain: "", projectId: "", appId: ""};
-const CHAT_ON = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
-(() => {
-  const chat = $("#chat"), box = chat.querySelector(".chbox"), list = $("#chList"), inp = $("#chInp"), send = $("#chSend"),
-    fab = $("#chatFab"), badge = $("#chatBadge"), typing = $("#chTyping"), down = $("#chDown");
-  let fb = null, fbP = null, room = store.get("chRoom") || "", name = store.get("chName") || "", admin = false;
-  let unsub = null, unT = null, typers = {}, open = false, unread = 0, seen = +store.get("chSeen") || 0, lastTyp = 0, last = null;
-  const hue = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const hm = ms => new Date(ms).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
-  const dayLbl = ms => { const d = new Date(ms), k = Math.round((today0() - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-    return k === 0 ? "Сегодня" : k === 1 ? "Вчера" : d.toLocaleDateString("ru-RU", {day:"numeric", month:"long"}); };
-  const setMode = () => { chat.dataset.mode = !CHAT_ON ? "setup" : room ? "room" : "join"; };
-  const toEnd = smooth => { list.scrollTo({top: list.scrollHeight, behavior: smooth ? "smooth" : "auto"}); down.classList.remove("on"); };
-  const setBadge = bump => { badge.hidden = !unread; badge.textContent = unread > 99 ? "99+" : unread;
-    if (bump) { badge.classList.remove("bump"); void badge.offsetWidth; badge.classList.add("bump"); } };
-  const seenNow = () => { seen = Date.now(); store.set("chSeen", seen); unread = 0; setBadge(); };
-  const err = e => { const c = (e && e.code) || "";
-    list.innerHTML = `<div class="empty" style="margin:auto">${c.includes("operation-not-allowed") ? "Включи вход Anonymous в Firebase → Authentication."
-      : c.includes("permission") ? "Нет доступа: проверь правила Firestore." : "Нет связи с чатом. Проверь интернет и firebaseConfig."}</div>`;
-    $("#chSub").textContent = "ошибка"; };
-
-  function init(){
-    return fbP || (fbP = (async () => {
-      const b = "https://www.gstatic.com/firebasejs/10.12.2/";
-      const [A, Au, F] = await Promise.all([import(b + "firebase-app.js"), import(b + "firebase-auth.js"), import(b + "firebase-firestore.js")]);
-      const app = A.initializeApp(FIREBASE_CONFIG), au = Au.getAuth(app);
-      await au.authStateReady();
-      if (!au.currentUser) await Au.signInAnonymously(au);
-      const db = F.getFirestore(app), uid = au.currentUser.uid;
-      try { admin = (await F.getDoc(F.doc(db, "admins", uid))).exists(); } catch(e){}
-      return fb = {F, db, uid};
-    })().catch(e => { fbP = null; throw e; }));
-  }
-
-  function add(d, live){
-    if (list.querySelector(`[data-id="${d.id}"]`)) return;
-    const m = d.data({serverTimestamps: "estimate"}), ms = m.t ? m.t.toMillis() : Date.now(), mine = m.uid === fb.uid, dl = dayLbl(ms);
-    if (!last || last.day !== dl) list.insertAdjacentHTML("beforeend", `<div class="day">${esc(dl)}</div>`);
-    const cont = last && last.uid === m.uid && last.day === dl && ms - last.ms < 3e5;
-    last = {uid: m.uid, ms, day: dl};
-    list.insertAdjacentHTML("beforeend", `<div class="m${mine ? " mine" : ""}${cont ? " cont" : ""}${live ? " live" : ""}" data-id="${esc(d.id)}" data-uid="${esc(m.uid)}" style="--h:${hue(m.uid)}"><div class="bub"><span class="nm">${esc(m.name)}</span>${esc(m.text)}<time>${hm(ms)}</time></div><button class="del" aria-label="Удалить">🗑</button></div>`);
-    if (!mine && !open && ms > seen) { unread++; setBadge(live); }
-    if (live) { const near = list.scrollHeight - list.scrollTop - list.clientHeight < 160; if (mine || near) toEnd(true); else if (open) down.classList.add("on"); }
-  }
-  function rm(id){ const el = list.querySelector(`[data-id="${id}"]`); if (!el) return; el.classList.add("out"); setTimeout(() => el.remove(), 320); }
-
-  function sub(){
-    unsub && unsub(); list.innerHTML = ""; last = null; unread = 0; setBadge();
-    const {F, db} = fb;
-    const q = F.query(F.collection(db, "rooms", room, "messages"), F.orderBy("t", "desc"), F.limit(80));
-    let first = true;
-    unsub = F.onSnapshot(q, s => {
-      if (first) { first = false; s.docs.slice().reverse().forEach(d => add(d, false)); toEnd(false); }
-      else s.docChanges().forEach(c => { if (c.type === "added") add(c.doc, true); else if (c.type === "removed") rm(c.doc.id); });
-    }, err);
-  }
-  function showTyp(){
-    const now = Date.now(), n = Object.entries(typers).filter(([u, v]) => u !== fb.uid && now - v.t < 5000).map(([, v]) => v.name);
-    typing.classList.toggle("on", n.length > 0);
-    if (n.length) typing.innerHTML = `${esc(n.slice(0, 2).join(", "))}${n.length > 2 ? " и др." : ""} ${n.length > 1 ? "печатают" : "печатает"} <span class="dots"><i></i><i></i><i></i></span>`;
-  }
-  function subTyp(){
-    unT && unT(); typers = {}; const {F, db} = fb;
-    unT = F.onSnapshot(F.collection(db, "rooms", room, "typing"), s => {
-      s.docChanges().forEach(c => { if (c.type === "removed") delete typers[c.doc.id]; else typers[c.doc.id] = c.doc.data(); }); showTyp();
-    }, () => {});
-  }
-  setInterval(() => { if (open && fb && room) showTyp(); }, 1500);
-  const clearTyp = () => { if (fb && room) fb.F.setDoc(fb.F.doc(fb.db, "rooms", room, "typing", fb.uid), {name, t: 0}).catch(() => {}); };
-
-  async function enterRoom(){
-    setMode(); $("#chTitle").textContent = "Чат · " + room; $("#chSub").textContent = "подключение…";
-    try { await init(); sub(); if (open) subTyp(); $("#chSub").textContent = admin ? "ты админ" : "в сети"; }
-    catch(e){ err(e); }
-  }
-
-  // посадка окна над клавиатурой
-  function fit(){
-    const v = window.visualViewport; if (!v || !open) return;
-    box.style.height = Math.min(v.height * .94, 760) + "px"; box.style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + "px";
-  }
-  if (window.visualViewport) { visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit); }
-
-  function openChat(){
-    open = true; chat.classList.add("open"); chat.setAttribute("aria-hidden", "false"); fab.classList.add("hide"); fit(); setMode();
-    $("#chNameIn").value = name;
-    if (!CHAT_ON) return;
-    if (room) { seenNow(); if (fb) { subTyp(); toEnd(false); } else enterRoom(); }
-  }
-  function closeChat(){
-    open = false; chat.classList.remove("open"); chat.setAttribute("aria-hidden", "true"); fab.classList.remove("hide");
-    inp.blur(); seenNow(); clearTyp(); unT && unT(); unT = null; typing.classList.remove("on");
-  }
-  fab.onclick = openChat; $("#chClose").onclick = closeChat; chat.querySelector(".chbg").onclick = closeChat;
-  addEventListener("keydown", e => { if (e.key === "Escape" && open && $("#cp").hidden) closeChat(); });
-
-  // свайп вниз по шапке закрывает чат
-  const hd = chat.querySelector(".chhead"); let y0 = null;
-  hd.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; box.style.transition = "none"; }, {passive: true});
-  hd.addEventListener("touchmove", e => { if (y0 !== null) box.style.transform = `translateY(${Math.max(0, e.touches[0].clientY - y0)}px)`; }, {passive: true});
-  hd.addEventListener("touchend", e => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; box.style.transition = ""; box.style.transform = ""; if (dy > 90) closeChat(); });
-
-  $("#chGo").onclick = () => {
-    const r = $("#chCodeIn").value.trim().toLowerCase().replace(/[^a-zа-яё0-9_-]/g, "").slice(0, 24), n = $("#chNameIn").value.trim().slice(0, 20);
-    if (!r || !n) { const f = $("#chFields"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); return; }
-    room = r; name = n; store.set("chRoom", r); store.set("chName", n); enterRoom();
-  };
-  $("#chExit").onclick = () => {
-    if (!room || !confirm("Выйти из этого чата?")) return;
-    clearTyp(); unsub && unsub(); unsub = null; unT && unT(); unT = null; room = ""; store.set("chRoom", ""); list.innerHTML = ""; unread = 0; setBadge(); setMode();
-    $("#chTitle").textContent = "Чат"; $("#chSub").textContent = "";
-  };
-  $("#chTt").onclick = () => { if (fb) prompt("Твой ID (для админа, вставь в коллекцию admins):", fb.uid); };
-
-  list.addEventListener("scroll", () => { if (list.scrollHeight - list.scrollTop - list.clientHeight < 60) down.classList.remove("on"); }, {passive: true});
-  down.onclick = () => toEnd(true);
-  list.addEventListener("click", e => {
-    const m = e.target.closest(".m"); if (!m || !fb) return;
-    if (e.target.closest(".del")) {
-      m.classList.add("out");
-      fb.F.deleteDoc(fb.F.doc(fb.db, "rooms", room, "messages", m.dataset.id)).catch(() => m.classList.remove("out")); return;
-    }
-    if (m.dataset.uid === fb.uid || admin) { list.querySelectorAll(".m.sel").forEach(x => x !== m && x.classList.remove("sel")); m.classList.toggle("sel"); }
-  });
-
-  inp.addEventListener("input", () => {
-    send.disabled = !inp.value.trim(); inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 120) + "px";
-    const n = Date.now();
-    if (fb && room && inp.value.trim() && n - lastTyp > 2500) { lastTyp = n; fb.F.setDoc(fb.F.doc(fb.db, "rooms", room, "typing", fb.uid), {name, t: n}).catch(() => {}); }
-  });
-  inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(hover:hover)").matches) { e.preventDefault(); $("#chForm").requestSubmit(); } });
-  $("#chForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const text = inp.value.trim(); if (!text || !fb || !room) return;
-    inp.value = ""; inp.style.height = "auto"; send.disabled = true; send.classList.remove("go"); void send.offsetWidth; send.classList.add("go");
-    try { await fb.F.addDoc(fb.F.collection(fb.db, "rooms", room, "messages"), {uid: fb.uid, name, text: text.slice(0, 500), t: fb.F.serverTimestamp()}); lastTyp = 0; clearTyp(); }
-    catch(er){ inp.value = text; send.disabled = false; }
-  });
-
-  setMode();
-  if (CHAT_ON && room) setTimeout(enterRoom, 1200);
-})();
-
 load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
