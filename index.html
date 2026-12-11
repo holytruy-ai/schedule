@@ -992,7 +992,8 @@ function renderTeacher(){
   $("#clsBtn").textContent = "👩‍🏫";
   const dates = [...new Map(Object.values(data.classes).flat().map(d => [d.date, d.weekday]))].sort((a, b) => toDate(a[0]) - toDate(b[0]));
   if (!dates.some(x => x[0] === tDay)) { const t = today0(), f = dates.find(x => toDate(x[0]) >= t) || dates[dates.length - 1]; tDay = f && f[0]; }
-  $("#app").innerHTML = `<button class="tback" id="tBack">← К выбору класса</button>
+  $("#app").innerHTML = `<div class="start live tbar" id="tbar"><span id="tbT"></span><i class="prog"><i id="tbP"></i></i></div>
+    <button class="tback" id="tBack">← К выбору класса</button>
     <p class="start">Твои уроки: <b>7Б, 8–9</b> (205), <b>7А</b> физика, <b>6А 6Г</b> математика</p>
     <div class="tabs">${dates.map(([dt, wd]) => `<button class="dchip" data-d="${esc(dt)}" aria-selected="${dt === tDay}"><b>${short[wd] || esc(wd)}</b><span>${esc(dt)}</span></button>`).join("")}</div>
     <div id="tres"></div>`;
@@ -1001,7 +1002,29 @@ function renderTeacher(){
     tDay = c.dataset.d; document.querySelectorAll(".dchip").forEach(x => x.setAttribute("aria-selected", x === c ? "true" : "false")); fillTeacher();
   });
   fillTeacher();
+  tickBar();
 }
+// Полоска сверху во вкладке учителя: сколько осталось до конца урока (по звонкам, для каждого урока дня)
+const WDN = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+function tickBar(){
+  const T = $("#tbT"), P = $("#tbP"); if (!T || !P) return;
+  const n = new Date(), now = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
+  const sl = BELLS[WDN[n.getDay()]] || [];
+  const fmt = x => { x = Math.max(0, Math.ceil(x)); const m = x / 60 | 0; return m >= 60 ? `${m / 60 | 0} ч ${m % 60} мин` : `${m}:${String(x % 60).padStart(2, "0")}`; };
+  const S = b => mins(b[0]) * 60, E = b => mins(b[1]) * 60;
+  let txt, pct = 0;
+  const i = sl.findIndex(b => now >= S(b) && now < E(b));
+  if (!sl.length) txt = "Сегодня уроков нет";
+  else if (i >= 0) { txt = `Идёт ${i + 1}-й урок · до конца <b>${fmt(E(sl[i]) - now)}</b>`; pct = (now - S(sl[i])) / (E(sl[i]) - S(sl[i])) * 100; }
+  else {
+    const j = sl.findIndex(b => S(b) > now);
+    if (j < 0) { txt = "Уроки закончились 🎉"; pct = 100; }
+    else if (j === 0) txt = `${j + 1}-й урок начнётся через <b>${fmt(S(sl[0]) - now)}</b>`;
+    else { txt = `Перемена · ${j + 1}-й урок через <b>${fmt(S(sl[j]) - now)}</b>`; pct = (now - E(sl[j - 1])) / (S(sl[j]) - E(sl[j - 1])) * 100; }
+  }
+  T.innerHTML = txt; P.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + "%";
+}
+setInterval(() => { if (teach && !document.hidden) tickBar(); }, 1000);
 
 function renderPick(names){
   names = names.filter(n => !/^[567]/.test(normCls(n))); // 5–7 классы видны только в режиме учителя
