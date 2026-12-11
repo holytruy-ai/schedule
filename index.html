@@ -280,6 +280,28 @@ html[data-dens="compact"] li:not(.meal){padding-top:7px;padding-bottom:7px}
 html[data-dens="compact"] .t b{font-size:16px}
 html[data-dens="roomy"] li:not(.meal){padding-top:17px;padding-bottom:17px}
 
+
+/* ---------- Расстановка блоков ---------- */
+html.lay #app[data-v="day"],html.lay #app[data-v="tch"]{display:flex;flex-direction:column}
+html.lay #app[data-v="day"] #day{display:contents}
+html.lay #app[data-v="day"]>*,html.lay #app[data-v="tch"]>*,html.lay #app[data-v="day"] #day>*{flex:none}
+#lay{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+#lay[hidden]{display:none}
+#lay .cpbox{pointer-events:auto;max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+#lay.show .cpbox{transform:none}
+#layBody{display:grid;gap:6px}
+#layBody .ph{margin:10px 0 2px}
+#layBody .ph:first-child{margin-top:0}
+#layHint{margin:0;font-size:13px;color:var(--mute)}
+.lg{display:grid;gap:6px}
+.lrow{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card-base)}
+.lrow.drag{outline:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--card-base))}
+.lrow.off .ln{opacity:.45;text-decoration:line-through}
+.lh{cursor:grab;touch-action:none;padding:8px 8px;color:var(--mute);font-size:20px;line-height:1;user-select:none;-webkit-user-select:none}
+.ln{flex:1;min-width:0;font-size:15px}
+.lrow button{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card-base);padding:0;font-size:17px}
+.lsp{flex:none;width:38px}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;
     animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -323,6 +345,8 @@ html[data-dens="roomy"] li:not(.meal){padding-top:17px;padding-bottom:17px}
     <input type="file" id="sBgFile" accept="image/*,video/*" hidden>
     <label>Затемнение фона <output id="oDim"></output><input type="range" id="sDim" min="0" max="80"></label>
     <label>Размытие фона <output id="oBb"></output><input type="range" id="sBb" min="0" max="30"></label>
+    <h3 class="ph">Расстановка</h3>
+    <div class="row"><button id="sLay">✥ Расставить блоки как хочу</button></div>
     <h3 class="ph">Прочее</h3>
     <label>Снег ❄️ <input type="checkbox" id="sSnow"></label>
     <div class="row">
@@ -333,6 +357,14 @@ html[data-dens="roomy"] li:not(.meal){padding-top:17px;padding-bottom:17px}
   <div id="app"></div>
   <footer id="foot"></footer>
 </main>
+
+<div id="lay" hidden>
+  <div class="cpbox" role="dialog" aria-label="Расстановка блоков">
+    <p id="layHint">Тяни за ⠿ или жми ↑ ↓. 👁 скрывает блок. Изменения видны сразу.</p>
+    <div id="layBody"></div>
+    <div class="cprow"><button type="button" id="layReset">Сбросить</button><button type="button" class="main" id="layOk">Готово</button></div>
+  </div>
+</div>
 
 <div id="cp" hidden>
   <div class="cpbg"></div>
@@ -672,6 +704,87 @@ $("#upd").onclick = () => { clearTimeout(tapT); tapT = setTimeout(() => taps = 0
 applyBg();
 applyUI(true);
 
+// ---------- Расстановка блоков: порядок и скрытие любых частей интерфейса ----------
+// order + display:none в одном <style>, DOM не трогаем, поэтому перерисовка расписания расстановку не ломает
+const LAYG = [
+  {g:"hdr", t:"Шапка (кнопки)", items:[["cls","Кнопка класса","#clsBtn"],["upd","Время обновления","#upd"],["chat","Чат 💬","#chatBtn"],["set","Настройки ⚙️","#setBtn",1],["ref","Обновить ⟳","#refBtn"]]},
+  {g:"page", t:"Страница целиком", items:[["header","Шапка","main > header",1],["panel","Панель настроек","main > .panel",1],["app","Расписание","main > #app",1],["foot","Строка статуса внизу","main > footer"]]},
+  {g:"day", t:"Расписание класса", items:[["tabs","Дни (вкладки)","#app[data-v=\"day\"] > .tabs"],["live","Таймер до звонка","#app[data-v=\"day\"] #day > .start.live"],["start","Начало уроков","#app[data-v=\"day\"] #day > .start:not(.live)"],["list","Список уроков","#app[data-v=\"day\"] #day > ol,#app[data-v=\"day\"] #day > .empty"]]},
+  {g:"tch", t:"Вкладка учителя", items:[["tbar","Таймер до конца урока","#app[data-v=\"tch\"] > #tbar"],["tback","Кнопка «К выбору класса»","#app[data-v=\"tch\"] > .tback"],["tinfo","Твои уроки (подпись)","#app[data-v=\"tch\"] > p.start"],["ttabs","Дни (вкладки)","#app[data-v=\"tch\"] > .tabs"],["tres","Список уроков","#app[data-v=\"tch\"] > #tres"]]}
+];
+function getLay(){
+  let s = {}; try { s = JSON.parse(store.get("lay") || "{}") || {}; } catch (e) {}
+  const o = {};
+  for (const G of LAYG) {
+    const def = G.items.map(x => x[0]), sv = s.o && Array.isArray(s.o[G.g]) ? s.o[G.g].filter(k => def.includes(k)) : [];
+    o[G.g] = [...new Set([...sv, ...def])];
+  }
+  const can = new Set(LAYG.flatMap(G => G.items.filter(x => !x[3]).map(x => x[0])));
+  return {o, h: (Array.isArray(s.h) ? s.h : []).filter(k => can.has(k))};
+}
+function applyLay(){
+  const L = getLay(); let css = "", custom = false;
+  for (const G of LAYG) {
+    if (L.o[G.g].join() !== G.items.map(x => x[0]).join()) custom = true;
+    L.o[G.g].forEach((k, i) => {
+      const it = G.items.find(x => x[0] === k), off = L.h.includes(k); if (off) custom = true;
+      css += it[2].split(",").map(q => q + "{order:" + i + (off ? ";display:none!important" : "") + "}").join("");
+    });
+  }
+  let el = $("#layCss"); if (!el) { el = document.createElement("style"); el.id = "layCss"; document.head.appendChild(el); }
+  el.textContent = custom ? css : "";
+  document.documentElement.classList.toggle("lay", custom);
+}
+(() => {
+  const box = $("#lay"), body = $("#layBody");
+  const save = L => { store.set("lay", JSON.stringify(L)); applyLay(); };
+  function build(){
+    const L = getLay();
+    body.innerHTML = LAYG.map(G => `<h3 class="ph">${G.t}</h3><div class="lg" data-g="${G.g}">` + L.o[G.g].map(k => {
+      const it = G.items.find(x => x[0] === k), off = L.h.includes(k);
+      return `<div class="lrow${off ? " off" : ""}" data-k="${k}"><span class="lh" aria-label="Перетащить">⠿</span><span class="ln">${it[1]}</span>` +
+        `<button type="button" data-a="up" aria-label="Выше">↑</button><button type="button" data-a="dn" aria-label="Ниже">↓</button>` +
+        (it[3] ? '<span class="lsp"></span>' : `<button type="button" data-a="eye" aria-label="Скрыть или показать">${off ? "🚫" : "👁"}</button>`) + `</div>`;
+    }).join("") + `</div>`).join("");
+  }
+  const readOrder = grp => [...grp.children].map(r => r.dataset.k);
+  const commit = grp => { const L = getLay(); L.o[grp.dataset.g] = readOrder(grp); save(L); };
+  body.addEventListener("click", e => {
+    const b = e.target.closest("button[data-a]"); if (!b) return;
+    const row = b.closest(".lrow"), grp = row.parentElement, a = b.dataset.a;
+    if (a === "up" && row.previousElementSibling) { grp.insertBefore(row, row.previousElementSibling); commit(grp); }
+    else if (a === "dn" && row.nextElementSibling) { grp.insertBefore(row.nextElementSibling, row); commit(grp); }
+    else if (a === "eye") { const L = getLay(), k = row.dataset.k, i = L.h.indexOf(k); i < 0 ? L.h.push(k) : L.h.splice(i, 1); save(L); row.classList.toggle("off", i < 0); b.textContent = i < 0 ? "🚫" : "👁"; }
+  });
+  body.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".lh"); if (!h) return;
+    const row = h.parentElement, grp = row.parentElement; e.preventDefault();
+    try { body.setPointerCapture(e.pointerId); } catch (err) {}
+    row.classList.add("drag");
+    const mv = ev => {
+      for (const r of [...grp.children]) {
+        if (r === row) continue;
+        const bb = r.getBoundingClientRect(); if (ev.clientY < bb.top || ev.clientY > bb.bottom) continue;
+        const kids = [...grp.children], mid = bb.top + bb.height / 2;
+        if (kids.indexOf(r) < kids.indexOf(row) && ev.clientY < mid) grp.insertBefore(row, r);
+        else if (kids.indexOf(r) > kids.indexOf(row) && ev.clientY > mid) grp.insertBefore(row, r.nextSibling);
+        break;
+      }
+    };
+    const up = () => { body.removeEventListener("pointermove", mv); body.removeEventListener("pointerup", up); body.removeEventListener("pointercancel", up); row.classList.remove("drag"); commit(grp); };
+    body.addEventListener("pointermove", mv); body.addEventListener("pointerup", up); body.addEventListener("pointercancel", up);
+  });
+  function open(){
+    build(); $("#panel").classList.remove("open"); $("#setBtn").classList.remove("on");
+    box.hidden = false; requestAnimationFrame(() => box.classList.add("show"));
+  }
+  function close(){ if (box.hidden) return; box.classList.remove("show"); setTimeout(() => { box.hidden = true; }, 300); }
+  $("#sLay").onclick = open; $("#layOk").onclick = close;
+  $("#layReset").onclick = () => { store.set("lay", ""); applyLay(); build(); };
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+})();
+applyLay();
+
 // ---------- Расписание ----------
 let teach = false, tDay = null;
 let data = null, cls = store.get("cls"), dayIdx = null, picking = false, animateNext = true;
@@ -705,6 +818,7 @@ const short = {"Понедельник":"Пн","Вторник":"Вт","Сред
 
 function render(){
   if (!data) return;
+  $("#app").dataset.v = chat ? "chat" : teach ? "tch" : (!cls || !data.classes[cls] || picking) ? "pick" : "day";
   const names = Object.keys(data.classes);
   const g = new Date(data.generated_at);
   $("#upd").textContent = "Обновлено " + g.toLocaleString("ru-RU", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
