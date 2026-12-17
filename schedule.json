@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-17T18:31:13Z",
-  "source_hash": "8ced492879818339",
+  "generated_at": "2026-12-17T19:36:57Z",
+  "source_hash": "0bc951fbbd4a186c",
   "classes": {
     "5А": [
       {
@@ -4938,11 +4938,11 @@
         "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "История",
-            "room": "114",
+            "subject": "Вер и стат",
+            "room": "206",
             "note": null,
             "color": null,
-            "raw": "История 114",
+            "raw": "Вер и стат 206",
             "i": 1
           },
           {
@@ -4970,19 +4970,19 @@
             "i": 4
           },
           {
+            "subject": "История",
+            "room": "314",
+            "note": null,
+            "color": null,
+            "raw": "История 314",
+            "i": 5
+          },
+          {
             "subject": "Литер",
             "room": "305",
             "note": null,
             "color": null,
             "raw": "Литер 305",
-            "i": 5
-          },
-          {
-            "subject": "Вер и стат",
-            "room": "206",
-            "note": null,
-            "color": null,
-            "raw": "Вер и стат 206",
             "i": 6
           },
           {
@@ -5124,11 +5124,11 @@
         "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Вер и стат",
-            "room": "206",
+            "subject": "Труд",
+            "room": "204",
             "note": null,
             "color": null,
-            "raw": "Вер и стат 206",
+            "raw": "Труд 204",
             "i": 1
           },
           {
@@ -5148,11 +5148,11 @@
             "i": 3
           },
           {
-            "subject": "Труд",
-            "room": "204",
+            "subject": "Вер и стат",
+            "room": "206",
             "note": null,
             "color": null,
-            "raw": "Труд 204",
+            "raw": "Вер и стат 206",
             "i": 4
           },
           {
@@ -5553,10 +5553,10 @@
           },
           {
             "subject": "История",
-            "room": "209",
+            "room": "211",
             "note": null,
             "color": "#FF0000",
-            "raw": "История209",
+            "raw": "История211",
             "i": 6
           },
           {
