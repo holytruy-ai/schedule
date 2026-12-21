@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T18:37:32Z",
-  "source_hash": "be4e9ef1cbe428eb",
+  "generated_at": "2026-12-21T19:37:45Z",
+  "source_hash": "4ad80722d81bbde3",
   "classes": {
     "5А": [
       {
@@ -278,32 +278,16 @@
       {
         "date": "23.12",
         "weekday": "Среда",
-        "start": "09:00",
-        "start_raw": "К 09.00",
+        "start": "10:50",
+        "start_raw": "К 10.50",
         "lessons": [
-          {
-            "subject": "Р язык",
-            "room": "305",
-            "note": null,
-            "color": null,
-            "raw": "Р язык 305",
-            "i": 1
-          },
-          {
-            "subject": "Литер",
-            "room": "305",
-            "note": null,
-            "color": null,
-            "raw": "Литер 305",
-            "i": 2
-          },
           {
             "subject": "ИЗО",
             "room": "204",
             "note": null,
             "color": "#1C1C1C",
             "raw": "ИЗО204",
-            "i": 3
+            "i": 1
           },
           {
             "subject": "История",
@@ -311,7 +295,7 @@
             "note": null,
             "color": null,
             "raw": "История 314",
-            "i": 4
+            "i": 2
           },
           {
             "subject": "Матем",
@@ -319,7 +303,7 @@
             "note": null,
             "color": null,
             "raw": "Матем 206",
-            "i": 5
+            "i": 3
           },
           {
             "subject": "ИЗО",
@@ -327,7 +311,7 @@
             "note": "с/к",
             "color": null,
             "raw": "ИЗО204 с/к",
-            "i": 6
+            "i": 4
           }
         ]
       }
@@ -580,19 +564,19 @@
             "i": 2
           },
           {
-            "subject": "История",
-            "room": "314",
-            "note": null,
-            "color": "#FF0000",
-            "raw": "История 314",
-            "i": 3
-          },
-          {
             "subject": "Матем",
             "room": "101",
             "note": null,
             "color": null,
             "raw": "Матем 101",
+            "i": 3
+          },
+          {
+            "subject": "История",
+            "room": "314",
+            "note": null,
+            "color": null,
+            "raw": "История 314",
             "i": 4
           },
           {
@@ -2350,28 +2334,12 @@
             "i": 4
           },
           {
-            "subject": "Р язык",
-            "room": "305",
-            "note": null,
-            "color": null,
-            "raw": "Р язык 305",
-            "i": 5
-          },
-          {
-            "subject": "Р язык",
-            "room": "305",
-            "note": null,
-            "color": null,
-            "raw": "Р язык 305",
-            "i": 6
-          },
-          {
             "subject": "Внеур деят «На севере жить»",
             "room": null,
             "note": null,
             "color": null,
             "raw": "Внеур деят «На севере жить»",
-            "i": 7
+            "i": 5
           }
         ]
       }
@@ -3986,19 +3954,19 @@
             "i": 2
           },
           {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 3
+          },
+          {
             "subject": "Геометрия",
             "room": "101",
             "note": null,
             "color": null,
             "raw": "Геометрия 101",
-            "i": 3
-          },
-          {
-            "subject": "Информ",
-            "room": "103/303",
-            "note": null,
-            "color": null,
-            "raw": "Информ 103/303",
             "i": 4
           },
           {
@@ -4018,11 +3986,11 @@
             "i": 6
           },
           {
-            "subject": "Физика",
-            "room": "208",
+            "subject": "Информ",
+            "room": "103/303",
             "note": null,
             "color": null,
-            "raw": "Физика 208",
+            "raw": "Информ 103/303",
             "i": 7
           }
         ]
@@ -4035,10 +4003,10 @@
         "lessons": [
           {
             "subject": "Обществ",
-            "room": "312",
+            "room": "304",
             "note": "с/к",
-            "color": "#FF0000",
-            "raw": "Обществ312 с/к",
+            "color": null,
+            "raw": "Обществ304 с/к",
             "i": 1
           },
           {
@@ -4067,10 +4035,10 @@
           },
           {
             "subject": "Фин грам",
-            "room": "211",
+            "room": "303",
             "note": null,
             "color": null,
-            "raw": "Фин грам211",
+            "raw": "Фин грам303",
             "i": 5
           },
           {
@@ -4213,10 +4181,10 @@
           },
           {
             "subject": "Проф час",
-            "room": null,
+            "room": "304",
             "note": null,
             "color": null,
-            "raw": "Проф час",
+            "raw": "Проф час 304",
             "i": 7
           }
         ]
@@ -4431,18 +4399,18 @@
           },
           {
             "subject": "История",
-            "room": "303",
+            "room": "305",
             "note": null,
             "color": null,
-            "raw": "История 303",
+            "raw": "История 305",
             "i": 3
           },
           {
             "subject": "Фин грам",
-            "room": "211",
+            "room": "303",
             "note": null,
             "color": null,
-            "raw": "Фин грам 211",
+            "raw": "Фин грам 303",
             "i": 4
           },
           {
@@ -4552,11 +4520,11 @@
             "i": 2
           },
           {
-            "subject": "Физика",
-            "room": "208",
+            "subject": "История",
+            "room": "314",
             "note": null,
             "color": null,
-            "raw": "Физика 208",
+            "raw": "История 314",
             "i": 3
           },
           {
@@ -4582,6 +4550,14 @@
             "color": null,
             "raw": "Литер 310",
             "i": 6
+          },
+          {
+            "subject": "Физика",
+            "room": "208",
+            "note": null,
+            "color": null,
+            "raw": "Физика 208",
+            "i": 7
           }
         ]
       },
@@ -4641,10 +4617,10 @@
           },
           {
             "subject": "Фин грам",
-            "room": "211",
+            "room": "303",
             "note": null,
             "color": null,
-            "raw": "Фин грам 211",
+            "raw": "Фин грам 303",
             "i": 7
           }
         ]
@@ -4725,7 +4701,7 @@
             "subject": "Р язык",
             "room": "115",
             "note": "Чеченина Е.В.",
-            "color": "#FF0000",
+            "color": "#230FEF",
             "raw": "Р язык115 Чеченина Е.В.",
             "i": 2
           },
@@ -4972,11 +4948,11 @@
         "start_raw": "К 09.00",
         "lessons": [
           {
-            "subject": "Р язык",
-            "room": "310",
+            "subject": "История",
+            "room": "312",
             "note": null,
             "color": null,
-            "raw": "Р язык 310",
+            "raw": "История312",
             "i": 1
           },
           {
@@ -5012,11 +4988,11 @@
             "i": 5
           },
           {
-            "subject": "История",
-            "room": "312",
+            "subject": "Р язык",
+            "room": "310",
             "note": null,
             "color": null,
-            "raw": "История312",
+            "raw": "Р язык 310",
             "i": 6
           },
           {
@@ -5174,19 +5150,19 @@
             "i": 1
           },
           {
+            "subject": "История",
+            "room": "304",
+            "note": null,
+            "color": null,
+            "raw": "История304",
+            "i": 2
+          },
+          {
             "subject": "Алгебра",
             "room": "205",
             "note": null,
             "color": null,
             "raw": "Алгебра 205",
-            "i": 2
-          },
-          {
-            "subject": "История",
-            "room": "312",
-            "note": null,
-            "color": null,
-            "raw": "История312",
             "i": 3
           },
           {
